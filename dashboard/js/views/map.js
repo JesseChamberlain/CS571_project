@@ -75,7 +75,7 @@ export function createMap(root, db, store) {
       const row = db.presenceAll.get(sel.taxon_id)?.get(p.code);
       html += `<hr style="border:0;border-top:1px solid #555;margin:5px 0"><i>${esc(sel.sci_name)}</i>: `;
       html += row
-        ? `${fmtInt(row.n_records)} records${row.first_year ? ` (${row.first_year}–${row.last_year})` : ""}` +
+        ? `${fmtInt(row.n_records)} records${row.last_year ? ` (latest ${row.last_year})` : ""}` +
           (row.source === "checklist" ? "<br><span class=\"dim\">checklist presence only</span>" : "")
         : "not recorded";
     }
@@ -125,16 +125,15 @@ export function createMap(root, db, store) {
 
   function renderTaxon(state, derived, sample) {
     const present = derived.presence.get(sample.taxon_id) || new Map();
-    const f = state.filters;
-    const counts = [...present.values()].map((r) => recordCount(r, f));
+    const counts = [...present.values()].map(recordCount);
     const max = d3.max(counts) || 1;
     const op = d3.scaleLog([1, Math.max(2, max)], [0.35, 1]).clamp(true);
     hatchLine.attr("stroke", sample.hex);
     regions.attr("fill", (d) => {
       const row = present.get(d.properties.code);
       if (!row) return NONE;
-      if (recordCount(row, f) === 0) return "url(#hatch)";
-      return d3.interpolateLab(BASE, sample.hex)(op(recordCount(row, f)));
+      if (recordCount(row) === 0) return "url(#hatch)";
+      return d3.interpolateLab(BASE, sample.hex)(op(recordCount(row)));
     });
     legendTaxon(sample, present.size);
   }

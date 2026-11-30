@@ -33,12 +33,12 @@ export function paletteSvg(samples) {
   return `<svg class="palette" viewBox="0 0 ${n} 1" preserveAspectRatio="none">${rects}</svg>`;
 }
 
-export function sampleTip(s, taxon) {
+export function sampleTip(s) {
   return `<div><span class="sw" style="background:${s.hex}"></span><b>${esc(s.label)}</b></div>
     <div><i>${esc(s.sci_name)}</i></div>
     <div class="dim">${esc(s.hue_family)} · ${esc(s.hex)} · L* ${s.L} C* ${s.C} h° ${s.h}</div>
     <div class="dim">Mordant: ${esc(s.mordant_raw || s.mordant_class)}${s.part ? " · " + esc(s.part) : ""}</div>
-    ${taxon && !taxon.in_finland ? '<div class="dim">Not recorded in Finland</div>' : ""}`;
+    ${s.n_replicates > 1 ? `<div class="dim">${s.n_replicates} BioColour records merged</div>` : ""}`;
 }
 
 export function downloadCsv(filename, rows) {

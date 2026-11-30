@@ -39,8 +39,6 @@ export function defaultFilters(meta) {
     mordants: new Set(meta.orders.mordant_group),
     status: new Set(meta.orders.status),
     minRecords: 1,             // 1 also accepts checklist-only presence
-    recentOnly: false,         // count only records since 2000
-    includeNotInFinland: true, // taxa with no Finnish presence at all
   };
 }
 

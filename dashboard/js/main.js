@@ -60,13 +60,17 @@ async function main() {
 
   const m = db.meta;
   d3.select("#sources-body").html(`<dl>
-      <dt>Dye samples</dt><dd>${esc(m.sources.samples)}</dd>
+      <dt>Dye samples</dt><dd>${esc(m.sources.samples)}. ${fmtInt(m.counts.biocolour_records)} records,
+        merged to ${fmtInt(m.counts.samples)} samples where the same recipe gave the same colour
+        (ΔE*ab ≤ ${m.merge_de}).</dd>
       <dt>Occurrences</dt><dd>${esc(m.sources.occurrences)}${m.gbif_download.total_records
-        ? ` (${fmtInt(m.gbif_download.total_records)} records, ${esc(m.gbif_download.created?.slice(0, 10))})` : ""}</dd>
+        ? ` (${fmtInt(m.gbif_download.total_records)} records, ${esc(m.gbif_download.created?.slice(0, 10))})` : ""}.
+        Only records from ${m.records_since} onward are counted.</dd>
       <dt>Checklist</dt><dd>${esc(m.sources.checklist)}: Finnish names, origin, Red List, protection, habitats, province status</dd>
       <dt>Provinces</dt><dd>${esc(m.sources.boundaries)}</dd>
-      <dt>Exported</dt><dd>${esc(m.exported)} · ${fmtInt(m.counts.samples)} samples, ${fmtInt(m.counts.taxa)} taxa
-        ${m.excluded_taxa.length ? ` · excluded: ${m.excluded_taxa.map(esc).join(", ")}` : ""}</dd>
+      <dt>Scope</dt><dd>${fmtInt(m.counts.taxa)} taxa found in Finland. Not included:
+        ${[...m.not_found_in_finland, ...m.excluded_taxa].map((n) => `<i>${esc(n)}</i>`).join(", ")}</dd>
+      <dt>Exported</dt><dd>${esc(m.exported)}</dd>
     </dl>
     <p class="muted">Record counts measure recording effort, not abundance. An unshaded province means
       "not recorded", not "absent".</p>`);

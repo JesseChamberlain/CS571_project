@@ -20,7 +20,10 @@ export function createTable(root, db, store) {
     { key: "colour", label: "Colour", value: (s) => db.order.get(s.sample_id),
       html: (s) => `<span class="swatch" style="background:${s.hex}"></span>`,
       title: () => "Sort by spectrum position" },
-    { key: "label", label: "Sample", value: (s) => s.label, html: (s) => esc(s.label) },
+    { key: "label", label: "Sample", value: (s) => s.label,
+      html: (s) => esc(s.label) + (s.n_replicates > 1 ? ` <span class="reps">×${s.n_replicates}</span>` : ""),
+      cellTitle: (s) => (s.n_replicates > 1
+        ? `${s.n_replicates} BioColour records merged (max ΔE ${s.replicate_de})` : null) },
     { key: "sci_name", label: "Taxon", value: (s) => s.sci_name, html: (s) => `<i>${esc(s.sci_name)}</i>` },
     { key: "group", label: "Group", value: (s) => s.group, html: (s) => GROUP_LABEL[s.group] || esc(s.group) },
     { key: "part", label: "Part", value: (s) => s.part, html: (s) => orMissing(s.part) },
@@ -110,7 +113,8 @@ export function createTable(root, db, store) {
         group: s.group, part: s.part, mordant_group: s.mordant_group, mordant_raw: s.mordant_raw,
         fiber: s.fiber_class, hue_family: s.hue_family, hex: s.hex, L: s.L, a: s.a, b: s.b, C: s.C, h: s.h,
         provinces: [...p.keys()].join(" "), n_provinces: p.size, records: lastDerived.recordsFor(s),
-        selected_provinces: [...st.regions].join(" "), detail_url: s.detail_url,
+        selected_provinces: [...st.regions].join(" "),
+        biocolour_ids: s.replicates.map((r) => r.sample_id).join(" "), detail_url: s.detail_url,
       };
     });
     const tag = st.regions.size ? [...st.regions].join("-") : "all";

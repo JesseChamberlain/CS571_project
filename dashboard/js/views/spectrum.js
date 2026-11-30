@@ -68,7 +68,7 @@ export function createSpectrum(root, db, store) {
       if (!s) return;
       if (store.get().hoverSample !== s.sample_id) {
         store.set({ hoverSample: s.sample_id });
-        showTip(event, sampleTip(s, db.taxonById.get(s.taxon_id)) +
+        showTip(event, sampleTip(s) +
           '<div class="dim">Click to select</div>');
       } else moveTip(event);
     })

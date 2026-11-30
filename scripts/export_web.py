@@ -6,7 +6,6 @@ Inputs (run finland.py regions first):
     data/samples.csv                       one row per BioColour dye swatch
     data/out/finland_taxa.csv              one row per BioColour taxon, Finnish attributes
     data/out/finland_taxon_regions.csv     taxon x province presence and record counts
-    data/out/finland_province_summary.csv  one row per province
     data/boundaries/provinces.gpkg         province polygons, EPSG:3067
     data/boundaries/provinces_source.json  boundary attribution
     data/out/finland_gbif_download.json    GBIF download key and DOI
@@ -15,21 +14,37 @@ Outputs (dashboard/data/, committed so the dashboard runs without the pipeline):
     provinces.geojson   21 provinces, simplified as a coverage (shared borders stay shared).
                         Coordinates stay in EPSG:3067 (metres, rounded); the dashboard
                         draws them with d3.geoIdentity, so no winding-order issues.
-    taxa.json           taxa minus excluded ones (the insect), with conservation tags
-    samples.json        swatches of the kept taxa, with a grouped mordant
+    taxa.json           taxa found in Finland (insect excluded), with conservation tags
+    samples.json        BioColour records with replicates merged, with a grouped mordant
     taxon_regions.json  taxon x province rows
     meta.json           sources, citations, category orders, export time
 
+Scope decisions applied here (the pipeline outputs keep everything):
+  - Records: only GBIF records from 2000 onward count. A province with only older records
+    keeps its row if the FinBIF checklist lists the taxon there (as checklist-only presence);
+    otherwise the row is dropped.
+  - Taxa: only taxa with at least one province left after that are exported, so dyestuffs
+    not found in Finland (tea, mandarin, madder, ...) and their samples drop out.
+  - Replicates: BioColour often lists the same dye result several times ("Lichen (1)",
+    "Lichen (2)"). Records with the same recipe (taxon, label, mordant, fiber, part, state,
+    ratio) are merged when every pair is within --merge-de (CIELAB ΔE*ab, default 2.3, the
+    usual just-noticeable difference; complete linkage, so merged colours never drift).
+    The merged sample takes the colour of its medoid record (no averaged, invented colours)
+    and keeps every record's id, hex and BioColour link. Same-recipe records that look
+    different (e.g. chokeberry giving blue and grey with alum) stay separate.
+
 Usage:
-    .venv/bin/python scripts/export_web.py [--tolerance-m 600]
+    .venv/bin/python scripts/export_web.py [--tolerance-m 600] [--merge-de 2.3]
 """
 import argparse
+import itertools
 import json
 import math
 from datetime import datetime, timezone
 from pathlib import Path
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 import shapely
 from shapely.ops import polylabel
@@ -39,6 +54,11 @@ DATA = ROOT / "data"
 WEB = ROOT / "dashboard" / "data"
 
 EXCLUDE_GROUPS = {"insect"}
+RECORDS_SINCE = 2000
+
+# Records sharing all of these are candidate replicates of one dye result.
+RECIPE = ["taxon_id", "label", "mordant_raw", "fiber_raw", "part", "state",
+          "plant_to_fiber_ratio", "is_mixed_dye"]
 
 # mordant_class (from parse_swatches.py) -> dashboard filter group
 MORDANT_GROUP = {
@@ -93,22 +113,48 @@ def status_tags(t):
     return tags
 
 
-def export_taxa(keep_ids):
+def recent_taxon_regions(keep_ids):
+    """Taxon x province rows counting only records since RECORDS_SINCE. `source` is
+    recomputed: a row whose GBIF records are all older falls back to checklist-only
+    presence, or is dropped if the checklist doesn't list it either."""
+    tr = pd.read_csv(DATA / "out" / "finland_taxon_regions.csv")
+    tr = tr[tr["taxon_id"].isin(keep_ids)].copy()
+    recent = tr["n_records_since_2000"].fillna(0).astype(int)
+    listed = tr["in_checklist"].fillna(False).astype(bool)
+    tr["n_records"] = recent
+    tr["last_year"] = tr["last_year"].where(recent > 0)
+    tr["source"] = np.select([(recent > 0) & listed, recent > 0, listed],
+                             ["both", "gbif", "checklist"], default="none")
+    n_before = len(tr)
+    tr = tr[tr["source"] != "none"]
+    cols = ["taxon_id", "region_code", "source", "n_records", "last_year", "checklist_category"]
+    return tr[cols], n_before - len(tr)
+
+
+def export_taxa(keep_ids, tr, n_samples, n_bio_records):
     t = pd.read_csv(DATA / "out" / "finland_taxa.csv", keep_default_na=False, dtype=str)
-    t = t[t["taxon_id"].astype(int).isin(keep_ids)].copy()
+    t["taxon_id"] = t["taxon_id"].astype(int)
+    t = t[t["taxon_id"].isin(keep_ids)].copy()
     t["status"] = t.apply(status_tags, axis=1)
-    num = ["taxon_id", "n_samples", "n_provinces", "n_provinces_any", "n_provinces_checklist",
-           "n_records", "n_records_since_2000", "first_year", "last_year", "red_list_year",
-           "finbif_obs_fi", "cultivation_escape"]
-    for c in num:
+    for c in ["red_list_year", "finbif_obs_fi", "cultivation_escape"]:
         t[c] = pd.to_numeric(t[c], errors="coerce")
     t["invasive"] = t["invasive"].map({"True": True, "False": False})
-    t["in_finland"] = t["n_provinces_any"].fillna(0) > 0
+
+    # Totals from the post-2000 rows (the pipeline's totals include older records).
+    agg = tr.groupby("taxon_id").agg(
+        n_provinces=("region_code", "size"),
+        n_provinces_records=("n_records", lambda x: int((x > 0).sum())),
+        n_records=("n_records", "sum"),
+        last_year=("last_year", "max"))
+    t = t.drop(columns=["n_provinces", "n_records", "last_year", "n_samples"]).join(agg, on="taxon_id")
+    t["n_samples"] = t["taxon_id"].map(n_samples).fillna(0).astype(int)
+    t["n_biocolour_records"] = t["taxon_id"].map(n_bio_records).fillna(0).astype(int)
+
     cols = ["taxon_id", "name", "common_names", "name_fi", "group", "rank", "n_samples",
-            "match_level", "note", "in_finland", "n_provinces_any", "n_provinces",
-            "n_records", "n_records_since_2000", "first_year", "last_year", "fi_origin",
-            "wcvp_fi_status", "red_list", "red_list_year", "invasive", "protection",
-            "regionally_threatened_zones", "habitats", "status", "finbif_id"]
+            "n_biocolour_records", "match_level", "note", "n_provinces", "n_provinces_records",
+            "n_records", "last_year", "fi_origin", "wcvp_fi_status", "red_list",
+            "red_list_year", "invasive", "protection", "regionally_threatened_zones",
+            "habitats", "status", "finbif_id"]
     out = records(t[cols])
     for r in out:   # empty strings -> null, so the UI has one "missing" value
         for k, v in r.items():
@@ -117,34 +163,69 @@ def export_taxa(keep_ids):
     return out
 
 
-def export_samples(keep_ids, names):
+def complete_linkage(lab, max_de):
+    """Cluster Lab colours so every pair inside a cluster is within max_de."""
+    dist = np.sqrt(((lab[:, None] - lab[None]) ** 2).sum(-1))
+    clusters = [[i] for i in range(len(lab))]
+    while len(clusters) > 1:
+        best = None
+        for a, b in itertools.combinations(range(len(clusters)), 2):
+            d = dist[np.ix_(clusters[a], clusters[b])].max()
+            if d <= max_de and (best is None or d < best[0]):
+                best = (d, a, b)
+        if best is None:
+            break
+        _, a, b = best
+        clusters[a] += clusters.pop(b)     # b > a, so index a is unaffected
+    return clusters, dist
+
+
+def merge_replicates(s, max_de):
+    """One row per distinct dye result. See the module docstring."""
+    s = s.sort_values("sample_id").reset_index(drop=True)
+    keys = s[RECIPE].astype(object).fillna("").astype(str)   # blanks are a recipe value too
+    rows = []
+    for _, idx in s.groupby([keys[c] for c in RECIPE], sort=False, dropna=False).groups.items():
+        g = s.loc[idx]
+        clusters, dist = complete_linkage(g[["L", "a", "b"]].to_numpy(float), max_de)
+        for members in clusters:
+            members = sorted(members, key=lambda i: g.iloc[i]["sample_id"])
+            sub = dist[np.ix_(members, members)]
+            medoid = members[int(np.argmin(sub.sum(axis=1)))]
+            row = g.iloc[medoid].to_dict()
+            reps = g.iloc[members]
+            row["n_replicates"] = len(members)
+            row["replicate_de"] = round(float(sub.max()), 1)
+            row["replicates"] = [{"sample_id": int(r.sample_id), "hex": r.hex,
+                                  "de": round(float(dist[medoid, i]), 1), "url": r.detail_url}
+                                 for i, r in zip(members, reps.itertuples())]
+            flags = reps["qc_flag"].dropna().unique()
+            row["qc_flag"] = "; ".join(flags) if len(flags) else None
+            rows.append(row)
+    return pd.DataFrame(rows).sort_values("sample_id")
+
+
+def export_samples(keep_ids, names, max_de):
     s = pd.read_csv(DATA / "samples.csv")
     s = s[s["taxon_id"].isin(keep_ids)].copy()
     unknown = set(s["mordant_class"]) - set(MORDANT_GROUP)
     if unknown:
         raise SystemExit(f"mordant classes without a group: {sorted(unknown)}")
-    s["mordant_group"] = s["mordant_class"].map(MORDANT_GROUP)
-    s["sci_name"] = s["taxon_id"].map(names)
-    cols = ["sample_id", "taxon_id", "sci_name", "common_name", "label", "group", "replicate",
-            "part", "state", "prep_raw", "plant_to_fiber_ratio", "is_mixed_dye", "fiber_class",
+    n_records = len(s)
+    m = merge_replicates(s, max_de)
+    m["mordant_group"] = m["mordant_class"].map(MORDANT_GROUP)
+    m["sci_name"] = m["taxon_id"].map(names)
+    cols = ["sample_id", "taxon_id", "sci_name", "common_name", "label", "group",
+            "part", "state", "plant_to_fiber_ratio", "is_mixed_dye", "fiber_class",
             "mordant_raw", "mordant_class", "mordant_group", "L", "a", "b", "C", "h",
-            "hue_family", "hex", "qc_flag", "detail_url"]
-    return records(s[cols])
-
-
-def export_taxon_regions(keep_ids):
-    tr = pd.read_csv(DATA / "out" / "finland_taxon_regions.csv")
-    tr = tr[tr["taxon_id"].isin(keep_ids)]
-    cols = ["taxon_id", "region_code", "source", "n_records", "n_records_since_2000",
-            "n_locations", "first_year", "last_year", "checklist_category"]
-    return records(tr[cols])
+            "hue_family", "hex", "qc_flag", "detail_url",
+            "n_replicates", "replicate_de", "replicates"]
+    return (records(m[cols]), m.groupby("taxon_id").size(), s.groupby("taxon_id").size(),
+            n_records)
 
 
 def export_provinces(tolerance_m):
     g = gpd.read_file(DATA / "boundaries" / "provinces.gpkg")
-    summary = pd.read_csv(DATA / "out" / "finland_province_summary.csv")
-    g = g.merge(summary.drop(columns=["code_lat", "name_fi", "name_lat", "area_km2"]),
-                left_on="code", right_on="region_code", how="left").drop(columns="region_code")
 
     # Coverage simplification keeps neighbouring edges identical (no slivers or gaps).
     geoms = shapely.coverage_simplify(g.geometry.values, tolerance_m)
@@ -180,28 +261,36 @@ def main():
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--tolerance-m", type=float, default=600,
                    help="coverage simplification tolerance in metres (default 600)")
+    p.add_argument("--merge-de", type=float, default=2.3,
+                   help="merge same-recipe records within this ΔE*ab (default 2.3; 0 = exact only)")
     args = p.parse_args()
     WEB.mkdir(parents=True, exist_ok=True)
 
     taxa_raw = pd.read_csv(DATA / "taxa.csv")
-    keep = taxa_raw[~taxa_raw["group"].isin(EXCLUDE_GROUPS)]
-    keep_ids = set(keep["taxon_id"])
     excluded = taxa_raw[taxa_raw["group"].isin(EXCLUDE_GROUPS)]["sci_name_raw"].tolist()
+    candidates = set(taxa_raw.loc[~taxa_raw["group"].isin(EXCLUDE_GROUPS), "taxon_id"])
 
-    taxa = export_taxa(keep_ids)
-    names = {t["taxon_id"]: t["name"] for t in taxa}
-    samples = export_samples(keep_ids, names)
-    taxon_regions = export_taxon_regions(keep_ids)
+    tr, n_rows_dropped = recent_taxon_regions(candidates)
+    keep_ids = set(tr["taxon_id"])
+    not_found = taxa_raw[taxa_raw["taxon_id"].isin(candidates - keep_ids)]["binomial"].tolist()
+
+    names = pd.read_csv(DATA / "out" / "finland_taxa.csv").set_index("taxon_id")["name"].to_dict()
+    samples, per_taxon, bio_per_taxon, n_records = export_samples(keep_ids, names, args.merge_de)
+    taxa = export_taxa(keep_ids, tr, per_taxon, bio_per_taxon)
+    taxon_regions = records(tr)
     provinces, n_vertices = export_provinces(args.tolerance_m)
 
     gbif = json.loads((DATA / "out" / "finland_gbif_download.json").read_text())
     bounds = json.loads((DATA / "boundaries" / "provinces_source.json").read_text())
     meta = {
         "exported": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "counts": {"samples": len(samples), "taxa": len(taxa),
+        "counts": {"samples": len(samples), "biocolour_records": n_records, "taxa": len(taxa),
                    "taxon_regions": len(taxon_regions),
                    "provinces": len(provinces["features"])},
         "excluded_taxa": excluded,
+        "not_found_in_finland": not_found,
+        "records_since": RECORDS_SINCE,
+        "merge_de": args.merge_de,
         "orders": {"group": GROUP_ORDER, "mordant_group": MORDANT_ORDER,
                    "status": STATUS_ORDER, "hue_family": HUE_ORDER},
         "mordant_groups": MORDANT_GROUP,
@@ -222,8 +311,10 @@ def main():
     write("samples.json", samples)
     write("taxon_regions.json", taxon_regions)
     write("meta.json", meta)
-    print(f"{len(samples)} samples, {len(taxa)} taxa, {len(taxon_regions)} taxon x province rows, "
-          f"{n_vertices:,} province vertices (excluded: {', '.join(excluded) or 'none'})")
+    print(f"{len(samples)} samples (merged from {n_records} BioColour records, ΔE ≤ {args.merge_de}), "
+          f"{len(taxa)} taxa, {len(taxon_regions)} taxon x province rows "
+          f"({n_rows_dropped} dropped: only pre-{RECORDS_SINCE} records), {n_vertices:,} province vertices")
+    print(f"Excluded: {', '.join(excluded) or 'none'}; not found in Finland: {', '.join(not_found) or 'none'}")
 
 
 if __name__ == "__main__":

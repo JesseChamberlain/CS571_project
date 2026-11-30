@@ -22,9 +22,9 @@ Designed for a single landscape screen (tuned for ~2400×1100, usable from ~1440
 |---|---|
 | **Colour spectrum** | One stripe per sample, ordered by hue family then hue angle (width ∝ sample count; neutrals last). Click a hue band to select it, shift-click to extend, or drag the track to select any colour range. Hover/click stripes for details. Filtered-out samples shrink to grey stubs. |
 | **Provinces map** | Click provinces to select (multi-select; *Any*/*All* toggle). Shade by samples, taxa or records. Tinted with the selected colours when a colour range is active; shows the selected sample's distribution (hatched = checklist-only). |
-| **Global filters** | Taxa group, mordant group, conservation status, minimum records per province, records since 2000, taxa not recorded in Finland. Counts are crossfilter-style. Double-click a chip to keep only it. |
+| **Global filters** | Taxa group, mordant group, conservation status, minimum records per province. Counts are crossfilter-style. Double-click a chip to keep only it. |
 | **Samples table** | Everything passing the filters, province and colour selections. Sort by any column; hover to link, click to select. *Download CSV* exports the visible rows. |
-| **Details** | Overview → province(s) (palette, per-province comparison, most-recorded taxa) → sample (colour data, taxon, provinces, similar colours by ΔE*ab). |
+| **Details** | Overview → province(s) (palette, per-province comparison, most-recorded taxa) → sample (colour data, merged BioColour records with links, taxon, provinces, similar colours by ΔE*ab). |
 
 `Esc` clears the sample, then the colour range, then the provinces. *Reset all* restores defaults.
 
@@ -51,8 +51,18 @@ Raw inputs and pipeline outputs live in `data/` (git-ignored). The run order is 
 
 `scripts/export_web.py` writes the small files the dashboard reads (`provinces.geojson`,
 `taxa.json`, `samples.json`, `taxon_regions.json`, `meta.json`). Province polygons stay in
-EPSG:3067 and are coverage-simplified so shared borders stay aligned. It also groups mordants,
-derives conservation-status tags and excludes the insect (*Dactylopius coccus*).
+EPSG:3067 and are coverage-simplified so shared borders stay aligned. It also groups mordants
+and derives conservation-status tags. Scope decisions made at export (the pipeline outputs
+keep everything):
+
+- **Records since 2000 only.** Province presence comes from GBIF records from 2000 onward,
+  or from the FinBIF checklist (shown as checklist-only).
+- **Finland only.** Taxa with no presence left are dropped with their samples (tea, mandarin,
+  *Clematis patens*, madder), as is the insect (*Dactylopius coccus*).
+- **Replicates merged.** BioColour often lists the same result several times. Records with
+  the same recipe (taxon, label, mordant, fiber, part, state, ratio) whose colours are all
+  within ΔE*ab 2.3 (about one just-noticeable difference) become one sample. It shows the
+  medoid record's colour and links every original record. Tune with `--merge-de`.
 
 ## Sources
 

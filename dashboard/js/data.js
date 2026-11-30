@@ -55,17 +55,15 @@ export function meanColor(samples) {
     d3.mean(samples, (s) => s.b)).formatHex();
 }
 
-// Record count used for display thresholds and the Records columns.
-export function recordCount(row, f) {
-  return (f.recentOnly ? row.n_records_since_2000 : row.n_records) || 0;
+// GBIF records since 2000 (the export drops older ones).
+export function recordCount(row) {
+  return row.n_records || 0;
 }
 
 // Does a taxon x province row count as "present" under the current filters?
-// With the lowest threshold, checklist-only presence counts too (it has no records or years).
+// With the lowest threshold, checklist-only presence counts too (it has no records).
 export function qualifies(row, f) {
-  const n = recordCount(row, f);
-  return n >= f.minRecords ||
-    (f.minRecords <= 1 && !f.recentOnly && row.source === "checklist");
+  return recordCount(row) >= f.minRecords || (f.minRecords <= 1 && row.source === "checklist");
 }
 
 export function derive(db, s) {
@@ -87,11 +85,7 @@ export function derive(db, s) {
     group: (sm) => f.groups.has(sm.group),
     mordant: (sm) => f.mordants.has(sm.mordant_group),
     status: (sm) => db.taxonById.get(sm.taxon_id).status.some((t) => f.status.has(t)),
-    records: (sm) => {
-      const t = db.taxonById.get(sm.taxon_id);
-      if (!t.in_finland) return f.includeNotInFinland;
-      return presentIn(sm).size > 0;
-    },
+    records: (sm) => presentIn(sm).size > 0,
     region: (sm) => {
       if (!selRegions.length) return true;
       const p = presentIn(sm);
@@ -129,8 +123,6 @@ export function derive(db, s) {
     group: countBy("group", (sm) => sm.group),
     mordant: countBy("mordant", (sm) => sm.mordant_group),
     status: countBy("status", (sm) => db.taxonById.get(sm.taxon_id).status),
-    notInFinland: db.samples.filter((sm) => !db.taxonById.get(sm.taxon_id).in_finland &&
-      passes(sm, ["group", "mordant", "status", "color"])).length,
   };
 
   // Per-province aggregates for the map (ignores the province selection itself).
@@ -144,14 +136,14 @@ export function derive(db, s) {
     }
   }
   for (const [code, st] of regionStats) {
-    for (const t of st.taxa) st.records += recordCount(presence.get(t).get(code), f);
+    for (const t of st.taxa) st.records += recordCount(presence.get(t).get(code));
   }
 
   // Records for a sample's taxon: in the selected provinces, or all of Finland.
   const recordsFor = (sm) => {
     const p = presentIn(sm);
     let n = 0;
-    for (const [code, row] of p) if (!selRegions.length || s.regions.has(code)) n += recordCount(row, f);
+    for (const [code, row] of p) if (!selRegions.length || s.regions.has(code)) n += recordCount(row);
     return n;
   };
 

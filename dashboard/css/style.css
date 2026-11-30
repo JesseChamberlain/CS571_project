@@ -170,6 +170,7 @@ table.samples tbody tr.selected td { background: var(--row-select); }
 table.samples tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--select); }
 .swatch { display: inline-block; width: 34px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.12); vertical-align: middle; }
 .missing { color: #b9b6ad; }
+.reps { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
 .empty-state { padding: 24px; color: var(--ink-3); text-align: center; }
 
 /* ---------- Spectrum ---------- */
@@ -240,6 +241,10 @@ table.samples tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(-
 .details table.mini tr.click { cursor: pointer; }
 .details table.mini tr.click:hover td { background: var(--row-hover); }
 .details a { color: var(--ink); }
+.details .replicates { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; }
+.details .replicates a { text-decoration: none; white-space: nowrap; }
+.details .replicates a:hover { text-decoration: underline; }
+.details .replicates .sw { display: inline-block; width: 12px; height: 12px; border-radius: 2px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(0,0,0,.15); }
 .details .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 
 /* ---------- Tooltip & dialog ---------- */

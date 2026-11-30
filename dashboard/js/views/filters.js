@@ -1,12 +1,12 @@
 // Global filters. Option counts are crossfilter-style: each filter's counts reflect every
 // other active filter and selection, but not itself. Double-click a chip to keep only it.
-import { esc, fmtInt, GROUP_LABEL } from "../util.js";
+import { fmtInt, GROUP_LABEL } from "../util.js";
 import { defaultFilters } from "../store.js";
 
 const d3 = window.d3;
 
 const RECORD_OPTIONS = [
-  { value: 1, label: "Any", title: "At least one record, or checklist presence" },
+  { value: 1, label: "Any", title: "At least one record since 2000, or checklist presence" },
   { value: 20, label: "≥20" },
   { value: 50, label: "≥50" },
   { value: 100, label: "≥100" },
@@ -54,27 +54,14 @@ export function createFilters(root, db, store) {
   // Records threshold (applies to taxon x province presence).
   const rec = body.append("div").attr("class", "filter-group");
   const recHead = rec.append("div").attr("class", "fg-head");
-  recHead.append("span").text("Records per province");
+  recHead.append("span").text(`Records per province (since ${db.meta.records_since})`);
   recHead.append("button").attr("type", "button").attr("class", "link").text("reset")
-    .on("click", () => {
-      const d = defaultFilters(db.meta);
-      store.set({ filters: { ...store.get().filters, minRecords: d.minRecords, recentOnly: d.recentOnly,
-        includeNotInFinland: d.includeNotInFinland } });
-    });
+    .on("click", () => setFilter("minRecords", defaultFilters(db.meta).minRecords));
   const seg = rec.append("div").attr("class", "segmented");
   const recBtns = seg.selectAll("button").data(RECORD_OPTIONS).join("button").attr("type", "button")
-    .text((d) => d.label).attr("title", (d) => d.title || `At least ${d.value} occurrence records`)
+    .text((d) => d.label)
+    .attr("title", (d) => d.title || `At least ${d.value} occurrence records since ${db.meta.records_since}`)
     .on("click", (e, d) => setFilter("minRecords", d.value));
-  const recent = rec.append("label").attr("class", "check")
-    .attr("title", "Count only occurrence records from 2000 onward (checklist-only presence is dropped)");
-  const recentBox = recent.append("input").attr("type", "checkbox")
-    .on("change", function () { setFilter("recentOnly", this.checked); });
-  recent.append("span").text("Records since 2000 only");
-  const nif = rec.append("label").attr("class", "check")
-    .attr("title", "Taxa with no Finnish occurrence records or checklist presence (e.g. imported dyestuffs)");
-  const nifBox = nif.append("input").attr("type", "checkbox")
-    .on("change", function () { setFilter("includeNotInFinland", this.checked); });
-  const nifText = nif.append("span");
 
   function setFilter(key, value) {
     store.set({ filters: { ...store.get().filters, [key]: value } });
@@ -90,9 +77,6 @@ export function createFilters(root, db, store) {
         d3.select(this).classed("empty", n === 0).select(".n").text(fmtInt(n));
       });
     recBtns.classed("active", (d) => d.value === f.minRecords);
-    recentBox.property("checked", f.recentOnly);
-    nifBox.property("checked", f.includeNotInFinland);
-    nifText.html(`Include taxa not recorded in Finland <span class="muted">(${esc(derived.optionCounts.notInFinland)} samples)</span>`);
   }
 
   return { update };

@@ -60,7 +60,7 @@ export function createDetails(root, db, store) {
 
     const regionChips = db.regionCodes.filter((c) => present.has(c)).map((c) => {
       const row = present.get(c);
-      const n = recordCount(row, state.filters);
+      const n = recordCount(row);
       const p = db.provinceByCode.get(c);
       return `<button type="button" class="region-chip ${n === 0 ? "checklist" : ""} ${state.regions.has(c) ? "sel" : ""}"
         data-region="${esc(c)}" title="${esc(p.name_fi)}: ${n ? fmtInt(n) + " records" : "checklist presence only"}">${esc(c)}</button>`;
@@ -87,10 +87,16 @@ export function createDetails(root, db, store) {
           <dt>Mordant</dt><dd>${esc(s.mordant_group)}${s.mordant_raw ? ` <span class="muted">(${esc(s.mordant_raw)})</span>` : ""}</dd>
           <dt>Part</dt><dd>${orMissing(s.part)}${s.state ? `, ${esc(s.state)}` : ""}</dd>
           <dt>Fiber</dt><dd>${orMissing(s.fiber_class)}</dd>
-          <dt>Ratio</dt><dd>${orMissing(s.plant_to_fiber_ratio)}</dd>
-          <dt>Preparation</dt><dd>${orMissing(s.prep_raw)}</dd>
-          <dt>Replicate</dt><dd>${orMissing(s.replicate)}${s.is_mixed_dye ? " · mixed dye" : ""}</dd>
+          <dt>Ratio</dt><dd>${orMissing(s.plant_to_fiber_ratio)}${s.is_mixed_dye ? " · mixed dye" : ""}</dd>
         </dl></div>
+
+      <div class="section"><div class="section-title"><span>BioColour records</span>
+        <span>${s.n_replicates > 1 ? `${s.n_replicates} merged · max ΔE ${s.replicate_de}` : "1 record"}</span></div>
+        <div class="replicates">${s.replicates.map((r) => `
+          <a href="${esc(r.url)}" target="_blank" rel="noopener" title="Open BioColour record ${r.sample_id}">
+            <span class="sw" style="background:${r.hex}"></span>#${r.sample_id}
+            <span class="muted">${r.sample_id === s.sample_id ? "shown" : `ΔE ${r.de}`}</span> ↗</a>`).join("")}
+        </div></div>
 
       <div class="section"><div class="section-title">Taxon</div>
         <dl>
@@ -101,14 +107,14 @@ export function createDetails(root, db, store) {
           ${t.protection ? `<dt>Protection</dt><dd>${esc(t.protection)}</dd>` : ""}
           ${t.regionally_threatened_zones ? `<dt>Regionally threatened</dt><dd>${esc(t.regionally_threatened_zones)}</dd>` : ""}
           <dt>Habitats</dt><dd>${orMissing(t.habitats)}</dd>
-          <dt>Records in Finland</dt><dd>${fmtInt(t.n_records || 0)}${t.first_year ? ` <span class="muted">(${t.first_year}–${t.last_year})</span>` : ""}</dd>
-          <dt>Samples</dt><dd>${fmtInt(t.n_samples)}</dd>
+          <dt>Records since ${db.meta.records_since}</dt><dd>${fmtInt(t.n_records || 0)}${t.last_year ? ` <span class="muted">(latest ${t.last_year})</span>` : ""}</dd>
+          <dt>Samples</dt><dd>${fmtInt(t.n_samples)} <span class="muted">(${fmtInt(t.n_biocolour_records)} BioColour records)</span></dd>
         </dl></div>
 
       <div class="section"><div class="section-title"><span>Provinces</span><span>${present.size} of ${db.regionCodes.length}</span></div>
         ${present.size ? `<div class="region-chips">${regionChips}</div>
           <div class="muted" style="margin-top:4px;font-size:11px">South to north. Dashed: checklist only. Click to select.</div>`
-          : '<div class="muted">Not recorded in Finland at the current thresholds.</div>'}
+          : '<div class="muted">Not recorded at the current records threshold.</div>'}
       </div>
 
       <div class="section"><div class="section-title"><span>Similar colours</span><span>ΔE*ab, current filters</span></div>
@@ -120,7 +126,6 @@ export function createDetails(root, db, store) {
         </div></div>
 
       <div class="actions">
-        ${s.detail_url ? `<a href="${esc(s.detail_url)}" target="_blank" rel="noopener">BioColour record ↗</a>` : ""}
         ${t.finbif_id ? `<a href="https://laji.fi/en/taxon/${esc(t.finbif_id)}" target="_blank" rel="noopener">laji.fi taxon ↗</a>` : ""}
         <button type="button" class="link" data-action="clear-sample">Clear selection</button>
       </div>`;
@@ -129,7 +134,6 @@ export function createDetails(root, db, store) {
   // ---------- provinces ----------
   function regionsHtml(state, derived) {
     const codes = db.regionCodes.filter((c) => state.regions.has(c));
-    const f = state.filters;
     const mode = state.regionMode === "and" ? "all" : "any";
     const head = codes.length === 1 ? (() => {
       const p = db.provinceByCode.get(codes[0]);
@@ -149,7 +153,7 @@ export function createDetails(root, db, store) {
     const taxaRows = [...d3.rollup(derived.visible, (v) => v.length, (s) => s.taxon_id)]
       .map(([id, n]) => {
         const p = derived.presence.get(id) || new Map();
-        const rec = d3.sum(codes, (c) => (p.has(c) ? recordCount(p.get(c), f) : 0));
+        const rec = d3.sum(codes, (c) => (p.has(c) ? recordCount(p.get(c)) : 0));
         return { t: db.taxonById.get(id), n, rec };
       })
       .sort((a, b) => b.rec - a.rec)
