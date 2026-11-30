@@ -1,1 +1,65 @@
 # Natural Dyes of Finland
+
+An interactive D3 dashboard linking BioColour natural-dye samples (colour, mordant, plant part)
+to where their source plants and fungi are recorded across Finland's 21 biogeographical
+provinces (eliömaakunnat).
+
+## Run the dashboard
+
+The dashboard is a static site in `dashboard/` with no build step. d3 v7.9.0 is vendored, so it
+works offline. It must be served over HTTP (ES modules and `fetch` don't work from `file://`):
+
+```sh
+.venv/bin/python -m http.server 8000 -d dashboard
+# open http://localhost:8000
+```
+
+Designed for a single landscape screen (tuned for ~2400×1100, usable from ~1440×900).
+
+### Views and interactions
+
+| View | Interactions |
+|---|---|
+| **Colour spectrum** | One stripe per sample, ordered by hue family then hue angle (width ∝ sample count; neutrals last). Click a hue band to select it, shift-click to extend, or drag the track to select any colour range. Hover/click stripes for details. Filtered-out samples shrink to grey stubs. |
+| **Provinces map** | Click provinces to select (multi-select; *Any*/*All* toggle). Shade by samples, taxa or records. Tinted with the selected colours when a colour range is active; shows the selected sample's distribution (hatched = checklist-only). |
+| **Global filters** | Taxa group, mordant group, conservation status, minimum records per province, records since 2000, taxa not recorded in Finland. Counts are crossfilter-style. Double-click a chip to keep only it. |
+| **Samples table** | Everything passing the filters, province and colour selections. Sort by any column; hover to link, click to select. *Download CSV* exports the visible rows. |
+| **Details** | Overview → province(s) (palette, per-province comparison, most-recorded taxa) → sample (colour data, taxon, provinces, similar colours by ΔE*ab). |
+
+`Esc` clears the sample, then the colour range, then the provinces. *Reset all* restores defaults.
+
+## Data pipeline
+
+Python 3 with a virtual env:
+
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+```
+
+Raw inputs and pipeline outputs live in `data/` (git-ignored). The run order is documented in
+`plans/next_steps_finland_region.md`; in short:
+
+```sh
+.venv/bin/python scripts/parse_swatches.py
+.venv/bin/python scripts/get_provinces.py
+.venv/bin/python scripts/finland.py match
+.venv/bin/python scripts/finland.py download     # needs GBIF credentials in .env
+.venv/bin/python scripts/finbif_checklist.py
+.venv/bin/python scripts/finland.py regions
+.venv/bin/python scripts/export_web.py           # -> dashboard/data/ (committed)
+```
+
+`scripts/export_web.py` writes the small files the dashboard reads (`provinces.geojson`,
+`taxa.json`, `samples.json`, `taxon_regions.json`, `meta.json`). Province polygons stay in
+EPSG:3067 and are coverage-simplified so shared borders stay aligned. It also groups mordants,
+derives conservation-status tags and excludes the insect (*Dactylopius coccus*).
+
+## Sources
+
+- Dye samples: BioColour colour library, https://library-biocolour.2.rahtiapp.fi/
+- Occurrences: GBIF.org (3 November 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.vwknn6
+- Checklist: FinBIF / laji.fi Finnish species checklist
+- Provinces: LUOMUS (Finnish Museum of Natural History) and Syke, via FinBIF (laji.fi)
+
+Record counts measure recording effort, not abundance: an unshaded province means
+"not recorded", not "absent".
