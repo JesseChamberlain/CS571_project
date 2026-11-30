@@ -36,7 +36,6 @@ export function initialState(meta) {
 export function defaultFilters(meta) {
   return {
     groups: new Set(meta.orders.group),
-    mordants: new Set(meta.orders.mordant_group),
     status: new Set(meta.orders.status),
     minRecords: 1,             // 1 also accepts checklist-only presence
   };

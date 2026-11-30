@@ -68,7 +68,7 @@ async function main() {
         Only records from ${m.records_since} onward are counted.</dd>
       <dt>Checklist</dt><dd>${esc(m.sources.checklist)}: Finnish names, origin, Red List, protection, habitats, province status</dd>
       <dt>Provinces</dt><dd>${esc(m.sources.boundaries)}</dd>
-      <dt>Scope</dt><dd>${fmtInt(m.counts.taxa)} taxa found in Finland. Not included:
+      <dt>Scope</dt><dd>${fmtInt(m.counts.taxa)} taxa with GBIF records in Finland since ${m.records_since}. Not included:
         ${[...m.not_found_in_finland, ...m.excluded_taxa].map((n) => `<i>${esc(n)}</i>`).join(", ")}</dd>
       <dt>Exported</dt><dd>${esc(m.exported)}</dd>
     </dl>

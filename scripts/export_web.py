@@ -23,8 +23,9 @@ Scope decisions applied here (the pipeline outputs keep everything):
   - Records: only GBIF records from 2000 onward count. A province with only older records
     keeps its row if the FinBIF checklist lists the taxon there (as checklist-only presence);
     otherwise the row is dropped.
-  - Taxa: only taxa with at least one province left after that are exported, so dyestuffs
-    not found in Finland (tea, mandarin, madder, ...) and their samples drop out.
+  - Taxa: only taxa with at least one GBIF record since RECORDS_SINCE are exported, so
+    dyestuffs not found in Finland (tea, mandarin, madder, ...) and checklist-only taxa
+    (avocado) drop out with their samples. Kept taxa still show checklist-only provinces.
   - Replicates: BioColour often lists the same dye result several times ("Lichen (1)",
     "Lichen (2)"). Records with the same recipe (taxon, label, mordant, fiber, part, state,
     ratio) are merged when every pair is within --merge-de (CIELAB ΔE*ab, default 2.3, the
@@ -271,7 +272,9 @@ def main():
     candidates = set(taxa_raw.loc[~taxa_raw["group"].isin(EXCLUDE_GROUPS), "taxon_id"])
 
     tr, n_rows_dropped = recent_taxon_regions(candidates)
-    keep_ids = set(tr["taxon_id"])
+    totals = tr.groupby("taxon_id")["n_records"].sum()
+    keep_ids = set(totals[totals > 0].index)
+    tr = tr[tr["taxon_id"].isin(keep_ids)]
     not_found = taxa_raw[taxa_raw["taxon_id"].isin(candidates - keep_ids)]["binomial"].tolist()
 
     names = pd.read_csv(DATA / "out" / "finland_taxa.csv").set_index("taxon_id")["name"].to_dict()

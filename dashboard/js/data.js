@@ -83,7 +83,7 @@ export function derive(db, s) {
 
   const dims = {
     group: (sm) => f.groups.has(sm.group),
-    mordant: (sm) => f.mordants.has(sm.mordant_group),
+
     status: (sm) => db.taxonById.get(sm.taxon_id).status.some((t) => f.status.has(t)),
     records: (sm) => presentIn(sm).size > 0,
     region: (sm) => {
@@ -99,7 +99,7 @@ export function derive(db, s) {
       return mid >= range[0] && mid <= range[1];
     },
   };
-  const GLOBAL = ["group", "mordant", "status", "records"];
+  const GLOBAL = ["group", "status", "records"];
   const passes = (sm, names) => names.every((n) => dims[n](sm));
 
   const filtered = db.samples.filter((sm) => passes(sm, GLOBAL));               // F
@@ -121,7 +121,7 @@ export function derive(db, s) {
   };
   const optionCounts = {
     group: countBy("group", (sm) => sm.group),
-    mordant: countBy("mordant", (sm) => sm.mordant_group),
+
     status: countBy("status", (sm) => db.taxonById.get(sm.taxon_id).status),
   };
 

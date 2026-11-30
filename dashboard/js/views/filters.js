@@ -7,9 +7,10 @@ const d3 = window.d3;
 
 const RECORD_OPTIONS = [
   { value: 1, label: "Any", title: "At least one record since 2000, or checklist presence" },
-  { value: 20, label: "≥20" },
-  { value: 50, label: "≥50" },
+  { value: 10, label: "≥10" },
   { value: 100, label: "≥100" },
+  { value: 1000, label: "≥1k" },
+  { value: 10000, label: "≥10k" },
 ];
 
 export function createFilters(root, db, store) {
@@ -18,8 +19,7 @@ export function createFilters(root, db, store) {
 
   const sets = [
     { key: "groups", title: "Taxa group", options: o.group, label: (v) => GROUP_LABEL[v] || v, counts: "group" },
-    { key: "mordants", title: "Mordant", options: o.mordant_group, label: (v) => v, counts: "mordant",
-      help: (v) => Object.entries(db.meta.mordant_groups).filter(([, g]) => g === v).map(([k]) => k).join(", ") },
+
     { key: "status", title: "Conservation status", options: o.status, label: (v) => v, counts: "status",
       help: (v) => ({
         "Least concern": "Finnish Red List: LC",
@@ -60,7 +60,8 @@ export function createFilters(root, db, store) {
   const seg = rec.append("div").attr("class", "segmented");
   const recBtns = seg.selectAll("button").data(RECORD_OPTIONS).join("button").attr("type", "button")
     .text((d) => d.label)
-    .attr("title", (d) => d.title || `At least ${d.value} occurrence records since ${db.meta.records_since}`)
+    .attr("title", (d) => d.title ||
+      `At least ${fmtInt(d.value)} occurrence records since ${db.meta.records_since}`)
     .on("click", (e, d) => setFilter("minRecords", d.value));
 
   function setFilter(key, value) {
