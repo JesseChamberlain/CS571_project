@@ -1,0 +1,84 @@
+// Global filters. Option counts are crossfilter-style: each filter's counts reflect every
+// other active filter and selection, but not itself. Double-click a chip to keep only it.
+import { fmtInt, GROUP_LABEL } from "../util.js";
+import { defaultFilters } from "../store.js";
+
+const d3 = window.d3;
+
+const RECORD_OPTIONS = [
+  { value: 1, label: "Any", title: "At least one record since 2000, or checklist presence" },
+  { value: 10, label: "≥10" },
+  { value: 100, label: "≥100" },
+  { value: 1000, label: "≥1k" },
+  { value: 10000, label: "≥10k" },
+];
+
+export function createFilters(root, db, store) {
+  const body = root.select(".panel-body");
+  const o = db.meta.orders;
+
+  const sets = [
+    { key: "groups", title: "Taxa group", options: o.group, label: (v) => GROUP_LABEL[v] || v, counts: "group" },
+
+    { key: "status", title: "Conservation status", options: o.status, label: (v) => v, counts: "status",
+      help: (v) => ({
+        "Least concern": "Finnish Red List: LC",
+        "Near threatened or worse": "Finnish Red List: NT, VU, EN or CR",
+        Protected: "Legally protected (nationally or regionally)",
+        Invasive: "Listed invasive species: harvesting is encouraged",
+        "Not assessed": "Red List NA (aliens), DD, or not in the checklist",
+      })[v] },
+  ];
+
+  const groups = body.selectAll("div.filter-group.set").data(sets).join("div")
+    .attr("class", "filter-group set");
+  const head = groups.append("div").attr("class", "fg-head");
+  head.append("span").text((d) => d.title);
+  head.append("button").attr("type", "button").attr("class", "link").text("all")
+    .on("click", (e, d) => setFilter(d.key, new Set(d.options)));
+
+  const chips = groups.append("div").attr("class", "chips")
+    .selectAll("label").data((d) => d.options.map((v) => ({ set: d, v })))
+    .join("label").attr("class", "chip")
+    .attr("title", (d) => (d.set.help ? `${d.set.help(d.v)}\nDouble-click to show only this` : "Double-click to show only this"));
+  chips.append("input").attr("type", "checkbox")
+    .on("change", function (e, d) {
+      const cur = new Set(store.get().filters[d.set.key]);
+      this.checked ? cur.add(d.v) : cur.delete(d.v);
+      setFilter(d.set.key, cur);
+    });
+  chips.append("span").text((d) => d.set.label(d.v));
+  chips.append("span").attr("class", "n");
+  chips.on("dblclick", (e, d) => { e.preventDefault(); setFilter(d.set.key, new Set([d.v])); });
+
+  // Records threshold (applies to taxon x province presence).
+  const rec = body.append("div").attr("class", "filter-group");
+  const recHead = rec.append("div").attr("class", "fg-head");
+  recHead.append("span").text(`Records per province (since ${db.meta.records_since})`);
+  recHead.append("button").attr("type", "button").attr("class", "link").text("reset")
+    .on("click", () => setFilter("minRecords", defaultFilters(db.meta).minRecords));
+  const seg = rec.append("div").attr("class", "segmented");
+  const recBtns = seg.selectAll("button").data(RECORD_OPTIONS).join("button").attr("type", "button")
+    .text((d) => d.label)
+    .attr("title", (d) => d.title ||
+      `At least ${fmtInt(d.value)} occurrence records since ${db.meta.records_since}`)
+    .on("click", (e, d) => setFilter("minRecords", d.value));
+
+  function setFilter(key, value) {
+    store.set({ filters: { ...store.get().filters, [key]: value } });
+  }
+
+  function update(state, derived) {
+    const f = state.filters;
+    chips
+      .classed("on", (d) => f[d.set.key].has(d.v))
+      .each(function (d) {
+        d3.select(this).select("input").property("checked", f[d.set.key].has(d.v));
+        const n = derived.optionCounts[d.set.counts].get(d.v) || 0;
+        d3.select(this).classed("empty", n === 0).select(".n").text(fmtInt(n));
+      });
+    recBtns.classed("active", (d) => d.value === f.minRecords);
+  }
+
+  return { update };
+}

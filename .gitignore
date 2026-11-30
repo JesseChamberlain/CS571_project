@@ -1,5 +1,5 @@
-# Raw data and generated outputs
-data/
+# Raw data and generated outputs (root only; dashboard/data/ is committed)
+/data/
 
 # PDFs & .md files for context
 plans/

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Natural Dyes of Finland</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>Natural Dyes of Finland</h1>
+        <p class="subtitle">BioColour dye samples, linked to where their source plants and fungi are recorded across the 21 biogeographical provinces</p>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="header-actions">
+        <button type="button" class="btn" id="btn-sources">Sources</button>
+        <button type="button" class="btn" id="btn-reset" title="Clear all filters and selections (Esc clears one step at a time)">Reset all</button>
+      </div>
+    </header>
+
+    <section class="panel panel-spectrum" id="spectrum">
+      <div class="panel-header">
+        <h2>Colour Spectrum</h2>
+        <span class="hint">Click a hue band or drag the track below the strip to select a colour range. Shift-click bands to combine them.</span>
+      </div>
+      <div class="panel-body"></div>
+    </section>
+
+    <aside class="left-column">
+      <section class="panel panel-filters" id="filters">
+        <div class="panel-header"><h2>Global Filters</h2></div>
+        <div class="panel-body"></div>
+      </section>
+      <section class="panel panel-details" id="details">
+        <div class="panel-header"><h2 id="details-title">Details</h2></div>
+        <div class="panel-body"></div>
+      </section>
+    </aside>
+
+    <section class="panel panel-table" id="table">
+      <div class="panel-header">
+        <h2>Samples</h2>
+        <span class="count" id="table-count"></span>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-small" id="btn-csv" title="Download the rows currently shown as CSV">Download CSV</button>
+      </div>
+      <div class="panel-body table-scroll"></div>
+    </section>
+
+    <section class="panel panel-map" id="map">
+      <div class="panel-header">
+        <h2>Provinces</h2>
+        <span class="map-caption" id="map-caption"></span>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-small" id="btn-clear-regions" title="Clear selected provinces">Clear</button>
+      </div>
+      <div class="panel-body"></div>
+    </section>
+  </div>
+
+  <dialog id="sources-dialog">
+    <form method="dialog">
+      <h2>Data sources</h2>
+      <div id="sources-body"></div>
+      <button class="btn" value="close">Close</button>
+    </form>
+  </dialog>
+
+  <!-- d3 is vendored (v7.9.0) so the dashboard works offline; it is exposed as the global `d3`. -->
+  <script src="vendor/d3.v7.9.0.min.js"></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
