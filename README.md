@@ -1,20 +1,16 @@
 # Natural Dyes of Finland
 
-An interactive D3 dashboard linking BioColour natural-dye samples (colour, mordant, plant part)
-to where their source plants and fungi are recorded across Finland's 21 biogeographical
-provinces (eliömaakunnat).
+An interactive D3 dashboard linking BioColour natural-dye samples to where their source plants and 
+fungi are recorded across Finland's 21 biogeographical provinces (eliömaakunnat).
 
 ## Run the dashboard
 
-The dashboard is a static site in `dashboard/` with no build step. d3 v7.9.0 is vendored, so it
-works offline. It must be served over HTTP (ES modules and `fetch` don't work from `file://`):
+The dashboard is a static site in `dashboard/` with no build step. 
 
 ```sh
 .venv/bin/python -m http.server 8000 -d dashboard
 # open http://localhost:8000
 ```
-
-Designed for a single landscape screen (tuned for ~2400×1100, usable from ~1440×900).
 
 ### Views and interactions
 
@@ -36,8 +32,7 @@ Python 3 with a virtual env:
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
-Raw inputs and pipeline outputs live in `data/` (git-ignored). The run order is documented in
-`plans/next_steps_finland_region.md`; in short:
+Raw inputs and pipeline outputs should live in `data/`. The run order is as follows.
 
 ```sh
 .venv/bin/python scripts/parse_swatches.py
@@ -71,6 +66,3 @@ keep everything):
 - Occurrences: GBIF.org (3 November 2026) GBIF Occurrence Download https://doi.org/10.15468/dl.vwknn6
 - Checklist: FinBIF / laji.fi Finnish species checklist
 - Provinces: LUOMUS (Finnish Museum of Natural History) and Syke, via FinBIF (laji.fi)
-
-Record counts measure recording effort, not abundance: an unshaded province means
-"not recorded", not "absent".
