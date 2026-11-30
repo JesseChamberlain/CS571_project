@@ -52,19 +52,9 @@
     <section class="panel panel-map" id="map">
       <div class="panel-header">
         <h2>Provinces</h2>
+        <span class="map-caption" id="map-caption"></span>
         <span class="spacer"></span>
-        <label class="control">Shade by
-          <select id="map-metric">
-            <option value="samples">Samples</option>
-            <option value="taxa">Taxa</option>
-            <option value="records">Records</option>
-          </select>
-        </label>
-        <div class="segmented" id="region-mode" title="How several selected provinces combine">
-          <button type="button" data-mode="or" title="Samples whose taxon is recorded in any selected province">Any</button>
-          <button type="button" data-mode="and" title="Samples whose taxon is recorded in every selected province">All</button>
-        </div>
-        <button type="button" class="btn btn-small" id="btn-clear-regions">Clear</button>
+        <button type="button" class="btn btn-small" id="btn-clear-regions" title="Clear selected provinces">Clear</button>
       </div>
       <div class="panel-body"></div>
     </section>

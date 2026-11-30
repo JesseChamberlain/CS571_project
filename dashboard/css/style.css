@@ -94,6 +94,7 @@ em, .taxon { font-style: italic; }
 .panel-header h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
 .panel-header .hint { color: var(--ink-3); font-size: 12px; }
 .panel-header .count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.panel-header .map-caption { color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spacer { flex: 1; }
 .panel-body { flex: 1; min-height: 0; position: relative; }
 .panel-body > svg { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }

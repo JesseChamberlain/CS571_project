@@ -95,9 +95,7 @@ export function derive(db, s) {
     region: (sm) => {
       if (!selRegions.length) return true;
       const p = presentIn(sm);
-      return s.regionMode === "and"
-        ? selRegions.every((c) => p.has(c))
-        : selRegions.some((c) => p.has(c));
+      return selRegions.some((c) => p.has(c));
     },
     color: (sm) => {
       if (!range) return true;

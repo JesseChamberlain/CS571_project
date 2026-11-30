@@ -134,13 +134,12 @@ export function createDetails(root, db, store) {
   // ---------- provinces ----------
   function regionsHtml(state, derived) {
     const codes = db.regionCodes.filter((c) => state.regions.has(c));
-    const mode = state.regionMode === "and" ? "all" : "any";
     const head = codes.length === 1 ? (() => {
       const p = db.provinceByCode.get(codes[0]);
       return `<h3>${esc(p.name_fi)} (${esc(p.code)})</h3>
         <div class="sub"><i>${esc(p.name_lat)}</i> · ${fmtInt(p.area_km2)} km² · ${p.south_north_rank} of 21 south to north</div>`;
     })() : `<h3>${codes.map(esc).join(", ")}</h3>
-        <div class="sub">Samples whose taxon is recorded in <b>${mode}</b> of the selected provinces</div>`;
+        <div class="sub">Samples whose taxon is recorded in any of the selected provinces</div>`;
 
     const perRegion = codes.map((c) => {
       const p = db.provinceByCode.get(c);

@@ -1,5 +1,5 @@
-// Province map. Default: a grey choropleth of the filtered set (samples, taxa or records).
-// With a colour range: the same choropleth, tinted with the range's mean colour.
+// Province map. Default: a grey choropleth of how many dye taxa matching the filters are
+// recorded in each province. With a colour range: the same, tinted with the range's mean colour.
 // With a selected sample: where that sample's taxon is recorded, in the sample's colour
 // (hatched where presence comes from the checklist only). Click provinces to select them.
 import { showTip, moveTip, hideTip } from "../tooltip.js";
@@ -10,7 +10,6 @@ const d3 = window.d3;
 const BASE = "#efeee9";
 const NONE = "#e4e2dc";
 const RAMP_START = "#dedcd4";
-const METRIC_LABEL = { samples: "Samples", taxa: "Taxa", records: "Records (log scale)" };
 
 export function createMap(root, db, store) {
   const body = root.select(".panel-body");
@@ -27,6 +26,7 @@ export function createMap(root, db, store) {
   const gRegions = svg.append("g");
   const gLabels = svg.append("g");
   const gLegend = svg.append("g").attr("class", "legend").attr("transform", "translate(14,14)");
+  const caption = d3.select("#map-caption");
 
   const features = db.provinces.features;
   const projection = d3.geoIdentity().reflectY(true);
@@ -68,7 +68,7 @@ export function createMap(root, db, store) {
     const s = lastState;
     let html = `<b>${esc(p.name_fi)}</b> (${esc(p.code)})<br><span class="dim"><i>${esc(p.name_lat)}</i> · ${fmtInt(p.area_km2)} km²</span>`;
     if (st) {
-      html += `<br>${fmtInt(st.samples)} samples · ${fmtInt(st.taxa.size)} taxa<br>${fmtInt(st.records)} records`;
+      html += `<br>${fmtInt(st.taxa.size)} dye taxa · ${fmtInt(st.samples)} samples`;
     }
     const sel = s?.selectedSample != null ? db.sampleById.get(s.selectedSample) : null;
     if (sel) {
@@ -94,11 +94,7 @@ export function createMap(root, db, store) {
   }
 
   function renderChoropleth(state, derived) {
-    const metric = state.mapMetric;
-    const value = (code) => {
-      const st = derived.regionStats.get(code);
-      return metric === "taxa" ? st.taxa.size : st[metric];
-    };
+    const value = (code) => derived.regionStats.get(code).taxa.size;
     const values = db.regionCodes.map(value).filter((v) => v > 0);
     const max = d3.max(values) || 1;
     // Most taxa occur in most provinces, so a 0-based scale is nearly uniform. Stretch the
@@ -111,16 +107,13 @@ export function createMap(root, db, store) {
       c.l = Math.min(c.l, 48);
       end = c.formatHex();
     }
-    const interp = d3.interpolateLab(RAMP_START, end);
-    const scale = metric === "records"
-      ? d3.scaleSequentialLog(interp).domain([Math.max(1, min), Math.max(10, max)]).clamp(true)
-      : d3.scaleSequential(interp).domain([min, max]).clamp(true);
+    const scale = d3.scaleSequential(d3.interpolateLab(RAMP_START, end)).domain([min, max]).clamp(true);
     regions.attr("fill", (d) => {
       const v = value(d.properties.code);
       return v > 0 ? scale(v) : NONE;
     });
-    legendRamp(METRIC_LABEL[metric] + (state.colorRange ? " · colour range" : ""), scale,
-      scale.domain()[0], scale.domain()[1]);
+    caption.text(state.colorRange ? "Dye taxa with the selected colours" : "Dye taxa matching filters");
+    legendRamp("Taxa per province", scale, min, max);
   }
 
   function renderTaxon(state, derived, sample) {
@@ -135,6 +128,7 @@ export function createMap(root, db, store) {
       if (recordCount(row) === 0) return "url(#hatch)";
       return d3.interpolateLab(BASE, sample.hex)(op(recordCount(row)));
     });
+    caption.html(`Where <i>${esc(sample.sci_name)}</i> is recorded`);
     legendTaxon(sample, present.size);
   }
 
@@ -143,13 +137,10 @@ export function createMap(root, db, store) {
     gLegend.append("text").attr("class", "title").attr("y", 0).text(title);
     const w = 150;
     const stops = d3.range(0, 1.0001, 0.1);
-    const domain = scale.domain();
-    const isLog = typeof scale.base === "function";
+    const [d0, d1] = scale.domain();
     gradient.selectAll("stop").data(stops).join("stop")
       .attr("offset", (t) => `${t * 100}%`)
-      .attr("stop-color", (t) => scale(isLog
-        ? Math.exp(Math.log(domain[0]) + t * (Math.log(domain[1]) - Math.log(domain[0])))
-        : domain[0] + t * (domain[1] - domain[0])));
+      .attr("stop-color", (t) => scale(d0 + t * (d1 - d0)));
     gLegend.append("rect").attr("y", 8).attr("width", w).attr("height", 10).attr("rx", 2)
       .attr("fill", "url(#legend-grad)").attr("stroke", "#cfccc3");
     gLegend.append("text").attr("y", 32).text(fmtInt(lo));
@@ -158,15 +149,14 @@ export function createMap(root, db, store) {
 
   function legendTaxon(sample, n) {
     gLegend.selectAll("*").remove();
-    gLegend.append("text").attr("class", "title").text(`Where ${sample.sci_name} is recorded`);
-    gLegend.append("text").attr("y", 15).text(`${n} of ${db.regionCodes.length} provinces`);
+    gLegend.append("text").attr("class", "title").text(`${n} of ${db.regionCodes.length} provinces`);
     const items = [
       { label: "records (more = darker)", fill: sample.hex },
       { label: "checklist only", fill: "url(#hatch)" },
       { label: "not recorded", fill: NONE },
     ];
     const g = gLegend.selectAll("g.item").data(items).join("g").attr("class", "item")
-      .attr("transform", (d, i) => `translate(0,${26 + i * 17})`);
+      .attr("transform", (d, i) => `translate(0,${12 + i * 17})`);
     g.append("rect").attr("width", 14).attr("height", 12).attr("rx", 2)
       .attr("fill", (d) => d.fill).attr("stroke", "#cfccc3");
     g.append("text").attr("x", 20).attr("y", 10).text((d) => d.label);
@@ -189,17 +179,7 @@ export function createMap(root, db, store) {
 
   new ResizeObserver(() => { if (lastState) update(lastState, lastDerived); }).observe(body.node());
 
-  // Header controls
-  const metricSel = d3.select("#map-metric").on("change", (e) => store.set({ mapMetric: e.target.value }));
-  const modeBtns = d3.selectAll("#region-mode button")
-    .on("click", (e) => store.set({ regionMode: e.currentTarget.dataset.mode }));
   d3.select("#btn-clear-regions").on("click", () => store.set({ regions: new Set() }));
-  const baseUpdate = update;
-  function updateWithControls(state, derived) {
-    metricSel.property("value", state.mapMetric);
-    modeBtns.classed("active", function () { return this.dataset.mode === state.regionMode; });
-    baseUpdate(state, derived);
-  }
 
-  return { update: updateWithControls, highlight };
+  return { update, highlight };
 }

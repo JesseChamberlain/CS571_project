@@ -92,7 +92,7 @@ function createStatus(db, store) {
     update(s, d) {
       const chips = [];
       if (s.regions.size) {
-        chips.push(`<span class="chip-active">Provinces (${s.regionMode === "and" ? "all" : "any"}): ${[...s.regions].map(esc).join(", ")}
+        chips.push(`<span class="chip-active">Provinces: ${[...s.regions].map(esc).join(", ")}
           <button data-clear="regions" title="Clear provinces">×</button></span>`);
       }
       if (s.colorRange) {

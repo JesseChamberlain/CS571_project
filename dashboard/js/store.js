@@ -23,13 +23,11 @@ export function createStore(initial) {
 export function initialState(meta) {
   return {
     filters: defaultFilters(meta),
-    regions: new Set(),
-    regionMode: "or",          // "or": in any selected province, "and": in all of them
+    regions: new Set(),        // samples whose taxon is recorded in any selected province
     colorRange: null,          // [start, end] in spectrum positions (sample index units)
     selectedSample: null,      // sample_id
     hoverSample: null,
     hoverRegion: null,
-    mapMetric: "samples",      // samples | taxa | records
   };
 }
 

@@ -21,7 +21,7 @@ Designed for a single landscape screen (tuned for ~2400×1100, usable from ~1440
 | View | Interactions |
 |---|---|
 | **Colour spectrum** | One stripe per sample, grouped by hue family (width ∝ sample count; neutrals last). Within a family, samples run muted → vivid in chroma bands of 10, with lightness alternating dark→light / light→dark per band so neighbouring stripes blend into a gradient. Click a hue band to select it, shift-click to extend, or drag the track to select any colour range. Hover/click stripes for details. Filtered-out samples shrink to grey stubs. |
-| **Provinces map** | Click provinces to select (multi-select; *Any*/*All* toggle). Shade by samples, taxa or records. Tinted with the selected colours when a colour range is active; shows the selected sample's distribution (hatched = checklist-only). |
+| **Provinces map** | Shaded by how many dye taxa matching the filters are recorded in each province; tinted with the selected colours when a colour range is active; shows the selected sample's distribution (hatched = checklist-only). A caption in the header says which of these is shown. Click provinces to select them (several = taxa recorded in any of them). |
 | **Global filters** | Taxa group, conservation status, minimum records per province (any, ≥10, ≥100, ≥1k, ≥10k). Counts are crossfilter-style. Double-click a chip to keep only it. |
 | **Samples table** | Everything passing the filters, province and colour selections. Sort by any column; hover to link, click to select. *Download CSV* exports the visible rows. |
 | **Details** | Overview → province(s) (palette, per-province comparison, most-recorded taxa) → sample (colour data, merged BioColour records with links, taxon, provinces, similar colours by ΔE*ab). |
