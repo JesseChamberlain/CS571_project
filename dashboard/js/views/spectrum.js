@@ -1,5 +1,5 @@
-// Colour spectrum: every sample is one stripe, ordered by hue family then hue angle, so
-// each family's width is proportional to its sample count. Samples outside the global
+// Colour spectrum: every sample is one stripe, grouped by hue family (each family's width
+// is proportional to its sample count) and ordered muted -> vivid inside it (see data.js). Samples outside the global
 // filters / province selection shrink to a grey (lightness-only) stub. A brush on the
 // track below the strip selects a colour range; clicking a family band selects it.
 import { showTip, moveTip, hideTip } from "../tooltip.js";
@@ -29,6 +29,7 @@ export function createSpectrum(root, db, store) {
 
   function layout() {
     const r = body.node().getBoundingClientRect();
+    if (r.width < m.l + m.r + 10 || r.height < 60) return;   // hidden or collapsed
     W = r.width; H = r.height;
     x = d3.scaleLinear([0, N], [m.l, W - m.r]);
     stripTop = m.t + BAND_H + GAP;
@@ -84,6 +85,7 @@ export function createSpectrum(root, db, store) {
   function update(state, derived) {
     lastState = state; lastDerived = derived;
     if (!W) layout();
+    if (!W) return;              // not laid out yet; the ResizeObserver will re-render
     const active = derived.spectrumActive;
     const range = state.colorRange;
     const inRange = (i) => !range || (i + 0.5 >= range[0] && i + 0.5 <= range[1]);
@@ -114,6 +116,7 @@ export function createSpectrum(root, db, store) {
       .on("pointerenter", (event, d) => showTip(event,
         `<b>${esc(d.family)}</b><br>${fmtInt(activeByFam.get(d.family) || 0)} of ${fmtInt(d.n)} samples shown` +
         (d.family === "neutral" ? "" : `<br><span class="dim">hue angle ${Math.round(d.hmin)}°–${Math.round(d.hmax)}°</span>`) +
+        '<br><span class="dim">Ordered muted → vivid</span>' +
         '<br><span class="dim">Click to select · shift-click to extend</span>'))
       .on("pointermove", moveTip)
       .on("pointerleave", hideTip);
