@@ -32,7 +32,7 @@ em, .taxon { font-style: italic; }
   padding: var(--gap);
   gap: var(--gap);
   grid-template-columns:
-    clamp(290px, 17vw, 400px)
+    clamp(430px, calc(17vw + 140px), 540px)
     minmax(0, 1fr)
     clamp(340px, calc((100vh - 110px) * 0.58), 38vw);
   grid-template-rows: auto clamp(170px, 21vh, 250px) minmax(0, 1fr);
