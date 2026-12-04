@@ -24,6 +24,12 @@ The dashboard is a static site in `dashboard/` with no build step.
 
 `Esc` clears the sample, then the colour range, then the provinces. *Reset all* restores defaults.
 
+**Language.** The *EN | FI* switch in the header translates the interface and category labels
+(remembered between visits; `?lang=fi` in the URL also works). Strings live in
+`dashboard/js/i18n.js`. Sample labels, habitats and other checklist text stay in English for
+now; Finnish taxon names are shown alongside scientific names in Finnish mode. The Finnish
+translations are a first draft and need a native-speaker review.
+
 ## Data pipeline
 
 Python 3 with a virtual env:

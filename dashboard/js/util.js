@@ -1,14 +1,9 @@
+import { t, cat, fmtInt, fmtNum, getLang } from "./i18n.js";
+
 const d3 = window.d3;
 
-export const fmtInt = d3.format(",d");
-export const fmt1 = d3.format(".1f");
-
-export const GROUP_LABEL = {
-  "vascular plant": "Plants",
-  fungus: "Fungi",
-  lichen: "Lichens",
-  alga: "Algae",
-};
+// Language-aware number formatting lives in i18n.js; re-exported so views keep one import.
+export { fmtInt, fmtNum };
 
 export function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, (c) =>
@@ -26,19 +21,25 @@ export function textOn(hex) {
 
 // Inline SVG strip of swatches, one slice per sample (palette summary).
 export function paletteSvg(samples) {
-  if (!samples.length) return '<div class="muted">No samples</div>';
+  if (!samples.length) return `<div class="muted">${t("details.noSamples")}</div>`;
   const n = samples.length;
   const rects = samples.map((s, i) =>
     `<rect x="${i}" y="0" width="1.02" height="1" fill="${s.hex}"/>`).join("");
   return `<svg class="palette" viewBox="0 0 ${n} 1" preserveAspectRatio="none">${rects}</svg>`;
 }
 
-export function sampleTip(s) {
+// Taxon line: scientific name, plus the Finnish name when the interface is in Finnish.
+export function taxonLine(s, taxon) {
+  const fi = getLang() === "fi" && taxon?.name_fi ? ` · ${esc(taxon.name_fi)}` : "";
+  return `<i>${esc(s.sci_name)}</i>${fi}`;
+}
+
+export function sampleTip(s, taxon) {
   return `<div><span class="sw" style="background:${s.hex}"></span><b>${esc(s.label)}</b></div>
-    <div><i>${esc(s.sci_name)}</i></div>
-    <div class="dim">${esc(s.hue_family)} · ${esc(s.hex)} · L* ${s.L} C* ${s.C} h° ${s.h}</div>
-    <div class="dim">Mordant: ${esc(s.mordant_raw || s.mordant_class)}${s.part ? " · " + esc(s.part) : ""}</div>
-    ${s.n_replicates > 1 ? `<div class="dim">${s.n_replicates} BioColour records merged</div>` : ""}`;
+    <div>${taxonLine(s, taxon)}</div>
+    <div class="dim">${esc(cat("hue", s.hue_family))} · ${esc(s.hex)} · L* ${fmtNum(s.L)} C* ${fmtNum(s.C)} h° ${fmtNum(s.h)}</div>
+    <div class="dim">${t("tip.mordant")}: ${esc(s.mordant_raw || cat("mordant", s.mordant_group))}${s.part ? " · " + esc(cat("part", s.part)) : ""}</div>
+    ${s.n_replicates > 1 ? `<div class="dim">${t("tip.merged", { n: s.n_replicates })}</div>` : ""}`;
 }
 
 export function downloadCsv(filename, rows) {

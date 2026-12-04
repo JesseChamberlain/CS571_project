@@ -7,21 +7,26 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Visible text carries data-i18n keys (see js/i18n.js); the English here is the fallback. -->
   <div class="app" id="app">
     <header class="app-header">
       <div class="title-block">
-        <h1>Natural Dyes of Finland</h1>
-        <p class="subtitle">BioColour dye samples, linked to where their source plants and fungi are recorded across the 21 biogeographical provinces</p>
+        <h1 data-i18n="app.title">Natural Dyes of Finland</h1>
+        <p class="subtitle" data-i18n="app.subtitle">BioColour dye samples, linked to where their source plants and fungi are recorded across the 21 biogeographical provinces</p>
       </div>
       <div class="header-actions">
-        <button type="button" class="btn" id="btn-sources">Sources</button>
+        <div class="segmented lang-toggle" role="group" id="lang-toggle" data-i18n-aria-label="lang.label" aria-label="Language">
+          <button type="button" data-lang="en" lang="en" data-i18n-title="lang.en" title="English">EN</button>
+          <button type="button" data-lang="fi" lang="fi" data-i18n-title="lang.fi" title="Suomi (Finnish)">FI</button>
+        </div>
+        <button type="button" class="btn" id="btn-sources" data-i18n="sources.button">Sources</button>
       </div>
     </header>
 
     <section class="panel panel-spectrum" id="spectrum">
       <div class="panel-header">
-        <h2>Colour Spectrum</h2>
-        <span class="hint">Click a hue band or drag the track below the strip to select a colour range. Shift-click bands to combine them.</span>
+        <h2 data-i18n="spectrum.title">Colour Spectrum</h2>
+        <span class="hint" data-i18n="spectrum.hint">Click a hue band or drag the track below the strip to select a colour range. Shift-click bands to combine them.</span>
       </div>
       <div class="panel-body"></div>
     </section>
@@ -29,15 +34,15 @@
     <aside class="left-column">
       <section class="panel panel-filters" id="filters">
         <div class="panel-header">
-          <h2>Global Filters</h2>
+          <h2 data-i18n="filters.title">Global Filters</h2>
           <span class="spacer"></span>
-          <button type="button" class="btn btn-small" id="btn-reset" title="Clear all filters and selections (Esc clears one step at a time)">Reset all</button>
+          <button type="button" class="btn btn-small" id="btn-reset" data-i18n="filters.resetAll" data-i18n-title="filters.resetAllTitle" title="Clear all filters and selections (Esc clears one step at a time)">Reset all</button>
         </div>
         <div class="panel-body">
           <div class="filter-group">
             <div class="fg-head">
-              <span>Selected</span>
-              <button type="button" class="link" id="btn-clear-selection" title="Clear provinces, colour range and sample (keeps filters)">clear</button>
+              <span data-i18n="filters.selected">Selected</span>
+              <button type="button" class="link" id="btn-clear-selection" data-i18n="filters.clear" data-i18n-title="filters.clearTitle" title="Clear provinces, colour range and sample (keeps filters)">clear</button>
             </div>
             <div class="selection-chips" id="selection"></div>
           </div>
@@ -51,20 +56,20 @@
 
     <section class="panel panel-table" id="table">
       <div class="panel-header">
-        <h2>Samples</h2>
+        <h2 data-i18n="table.title">Samples</h2>
         <span class="count" id="table-count"></span>
         <span class="spacer"></span>
-        <button type="button" class="btn btn-small" id="btn-csv" title="Download the rows currently shown as CSV">Download CSV</button>
+        <button type="button" class="btn btn-small" id="btn-csv" data-i18n="table.csv" data-i18n-title="table.csvTitle" title="Download the rows currently shown as CSV">Download CSV</button>
       </div>
       <div class="panel-body table-scroll"></div>
     </section>
 
     <section class="panel panel-map" id="map">
       <div class="panel-header">
-        <h2>Provinces</h2>
+        <h2 data-i18n="map.title">Provinces</h2>
         <span class="map-caption" id="map-caption"></span>
         <span class="spacer"></span>
-        <button type="button" class="btn btn-small" id="btn-clear-regions" title="Clear selected provinces">Clear</button>
+        <button type="button" class="btn btn-small" id="btn-clear-regions" data-i18n="map.clear" data-i18n-title="map.clearTitle" title="Clear selected provinces">Clear</button>
       </div>
       <div class="panel-body"></div>
     </section>
@@ -72,9 +77,9 @@
 
   <dialog id="sources-dialog">
     <form method="dialog">
-      <h2>Data sources</h2>
+      <h2 data-i18n="sources.title">Data sources</h2>
       <div id="sources-body"></div>
-      <button class="btn" value="close">Close</button>
+      <button class="btn" value="close" data-i18n="sources.close">Close</button>
     </form>
   </dialog>
 
