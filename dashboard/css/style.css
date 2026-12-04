@@ -56,7 +56,10 @@ em, .taxon { font-style: italic; }
 }
 .title-block h1 { font-size: 20px; letter-spacing: -0.01em; }
 .subtitle { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; }
-.header-actions { display: flex; gap: 8px; margin-left: auto; }
+.header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+/* EN | FI switch: same height as the Sources button next to it. */
+.lang-toggle { background: var(--panel); }
+.lang-toggle button { padding: 5px 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
 
 /* "Selected" chips in the Global Filters panel. Reserves two chip rows (24px each + gap) so
    the filters below don't jump as selections come and go. */

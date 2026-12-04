@@ -7,6 +7,7 @@
 import { showTip, moveTip, hideTip } from "../tooltip.js";
 import { meanColor, recordCount } from "../data.js";
 import { esc, fmtInt } from "../util.js";
+import { t } from "../i18n.js";
 
 const d3 = window.d3;
 const BASE = "#efeee9";
@@ -103,10 +104,11 @@ export function createMap(root, db, store) {
     const pick = (id) => (id != null ? db.sampleById.get(id) : null);
     const sel = pick(state.selectedSample);
     const hov = state.hoverSample !== state.selectedSample ? pick(state.hoverSample) : null;
-    const items = [sel && { title: "Selected", s: sel }, hov && { title: "Hovered", s: hov }].filter(Boolean);
+    const items = [sel && { kind: "selected", title: t("map.selected"), s: sel },
+      hov && { kind: "hovered", title: t("map.hovered"), s: hov }].filter(Boolean);
 
     gCompare.attr("transform", `translate(${compareBox.x},${compareBox.y})`);
-    const g = gCompare.selectAll("g.item").data(items, (d) => d.title)
+    const g = gCompare.selectAll("g.item").data(items, (d) => d.kind)
       .join((enter) => {
         const e = enter.append("g").attr("class", "item");
         e.append("rect").attr("class", "cmp-swatch").attr("width", SWATCH.w).attr("height", SWATCH.h);
@@ -141,18 +143,18 @@ export function createMap(root, db, store) {
     const s = lastState;
     let html = `<b>${esc(p.name_fi)}</b> (${esc(p.code)})<br><span class="dim"><i>${esc(p.name_lat)}</i> · ${fmtInt(p.area_km2)} km²</span>`;
     if (st) {
-      html += `<br>${fmtInt(st.taxa.size)} dye taxa · ${fmtInt(st.samples)} samples`;
+      html += `<br>${t("map.tipCounts", { taxa: fmtInt(st.taxa.size), samples: fmtInt(st.samples) })}`;
     }
     const sel = s?.selectedSample != null ? db.sampleById.get(s.selectedSample) : null;
     if (sel) {
       const row = db.presenceAll.get(sel.taxon_id)?.get(p.code);
       html += `<hr style="border:0;border-top:1px solid #555;margin:5px 0"><i>${esc(sel.sci_name)}</i>: `;
       html += row
-        ? `${fmtInt(row.n_records)} records${row.last_year ? ` (latest ${row.last_year})` : ""}` +
-          (row.source === "checklist" ? "<br><span class=\"dim\">checklist presence only</span>" : "")
-        : "not recorded";
+        ? `${t("common.records", { n: fmtInt(row.n_records) })}${row.last_year ? ` (${t("common.latest", { year: row.last_year })})` : ""}` +
+          (row.source === "checklist" ? `<br><span class="dim">${t("common.checklistOnly")}</span>` : "")
+        : t("common.notRecorded");
     }
-    html += `<br><span class="dim">Click to ${s?.regions.has(p.code) ? "deselect" : "select"}</span>`;
+    html += `<br><span class="dim">${t(s?.regions.has(p.code) ? "common.clickDeselect" : "common.clickSelect")}</span>`;
     return html;
   }
 
@@ -185,8 +187,8 @@ export function createMap(root, db, store) {
       const v = value(d.properties.code);
       return v > 0 ? scale(v) : NONE;
     });
-    caption.text(state.colorRange ? "Dye taxa with the selected colours" : "Dye taxa matching filters");
-    legendRamp("Taxa per province", scale, min, max);
+    caption.text(t(state.colorRange ? "map.captionColour" : "map.captionFilters"));
+    legendRamp(t("map.legendRamp"), scale, min, max);
   }
 
   function renderTaxon(state, derived, sample) {
@@ -201,7 +203,7 @@ export function createMap(root, db, store) {
       if (recordCount(row) === 0) return "url(#hatch)";
       return d3.interpolateLab(BASE, sample.hex)(op(recordCount(row)));
     });
-    caption.html(`Where <i>${esc(sample.sci_name)}</i> is recorded`);
+    caption.html(t("map.captionTaxon", { name: esc(sample.sci_name) }));
     legendTaxon(sample, present.size);
   }
 
@@ -212,8 +214,8 @@ export function createMap(root, db, store) {
     const stops = d3.range(0, 1.0001, 0.1);
     const [d0, d1] = scale.domain();
     gradient.selectAll("stop").data(stops).join("stop")
-      .attr("offset", (t) => `${t * 100}%`)
-      .attr("stop-color", (t) => scale(d0 + t * (d1 - d0)));
+      .attr("offset", (f) => `${f * 100}%`)
+      .attr("stop-color", (f) => scale(d0 + f * (d1 - d0)));
     gLegend.append("rect").attr("y", 8).attr("width", w).attr("height", 10).attr("rx", 2)
       .attr("fill", "url(#legend-grad)").attr("stroke", "#cfccc3");
     gLegend.append("text").attr("y", 32).text(fmtInt(lo));
@@ -222,11 +224,11 @@ export function createMap(root, db, store) {
 
   function legendTaxon(sample, n) {
     gLegend.selectAll("*").remove();
-    gLegend.append("text").attr("class", "title").text(`${n} of ${db.regionCodes.length} provinces`);
+    gLegend.append("text").attr("class", "title").text(t("map.legendProvinces", { n, total: db.regionCodes.length }));
     const items = [
-      { label: "records (more = darker)", fill: sample.hex },
-      { label: "checklist only", fill: "url(#hatch)" },
-      { label: "not recorded", fill: NONE },
+      { label: t("map.legendRecords"), fill: sample.hex },
+      { label: t("map.legendChecklist"), fill: "url(#hatch)" },
+      { label: t("map.legendNone"), fill: NONE },
     ];
     const g = gLegend.selectAll("g.item").data(items).join("g").attr("class", "item")
       .attr("transform", (d, i) => `translate(0,${12 + i * 17})`);

@@ -4,6 +4,7 @@
 // track below the strip selects a colour range; clicking a family band selects it.
 import { showTip, moveTip, hideTip } from "../tooltip.js";
 import { esc, sampleTip, textOn, fmtInt } from "../util.js";
+import { t, cat } from "../i18n.js";
 
 const d3 = window.d3;
 
@@ -37,8 +38,7 @@ export function createSpectrum(root, db, store) {
     stripH = Math.max(30, trackTop - GAP - stripTop);
 
     trackBg.attr("x", m.l).attr("y", trackTop).attr("width", W - m.l - m.r).attr("height", TRACK_H);
-    trackLabel.attr("x", W / 2).attr("y", trackTop + TRACK_H / 2 + 4).attr("text-anchor", "middle")
-      .text("Drag here to select a colour range · click empty track to clear");
+    trackLabel.attr("x", W / 2).attr("y", trackTop + TRACK_H / 2 + 4).attr("text-anchor", "middle");
     brush.extent([[m.l, trackTop], [W - m.r, trackTop + TRACK_H]]);
     gBrush.call(brush);
     gBrush.selectAll(".handle").attr("rx", 2);
@@ -69,8 +69,8 @@ export function createSpectrum(root, db, store) {
       if (!s) return;
       if (store.get().hoverSample !== s.sample_id) {
         store.set({ hoverSample: s.sample_id });
-        showTip(event, sampleTip(s) +
-          '<div class="dim">Click to select</div>');
+        showTip(event, sampleTip(s, db.taxonById.get(s.taxon_id)) +
+          `<div class="dim">${t("common.clickSelect")}</div>`);
       } else moveTip(event);
     })
     .on("pointerleave", () => { store.set({ hoverSample: null }); hideTip(); })
@@ -114,10 +114,10 @@ export function createSpectrum(root, db, store) {
         store.set({ colorRange: next });
       })
       .on("pointerenter", (event, d) => showTip(event,
-        `<b>${esc(d.family)}</b><br>${fmtInt(activeByFam.get(d.family) || 0)} of ${fmtInt(d.n)} samples shown` +
-        (d.family === "neutral" ? "" : `<br><span class="dim">hue angle ${Math.round(d.hmin)}°–${Math.round(d.hmax)}°</span>`) +
-        '<br><span class="dim">Ordered muted → vivid</span>' +
-        '<br><span class="dim">Click to select · shift-click to extend</span>'))
+        `<b>${esc(cat("hue", d.family))}</b><br>${t("spectrum.bandShown", { shown: fmtInt(activeByFam.get(d.family) || 0), total: fmtInt(d.n) })}` +
+        (d.family === "neutral" ? "" : `<br><span class="dim">${t("spectrum.hueAngle", { from: Math.round(d.hmin), to: Math.round(d.hmax) })}</span>`) +
+        `<br><span class="dim">${t("spectrum.ordered")}</span>` +
+        `<br><span class="dim">${t("spectrum.bandClick")}</span>`))
       .on("pointermove", moveTip)
       .on("pointerleave", hideTip);
     bands.select("text")
@@ -125,9 +125,10 @@ export function createSpectrum(root, db, store) {
       .attr("fill", (d) => textOn(d.color))
       .text((d) => {
         const w = x(d.end) - x(d.start);
-        const label = `${d.family} ${activeByFam.get(d.family) || 0}/${d.n}`;
+        const name = cat("hue", d.family);
+        const label = `${name} ${activeByFam.get(d.family) || 0}/${d.n}`;
         if (w > label.length * 6.2) return label;
-        return w > d.family.length * 6.5 ? d.family : "";
+        return w > name.length * 6.5 ? name : "";
       });
 
     // Stripes
@@ -155,7 +156,7 @@ export function createSpectrum(root, db, store) {
     const cur = d3.brushSelection(gBrush.node());
     const want = range ? range.map(x) : null;
     if (!sameRange(cur, want)) gBrush.call(brush.move, want);
-    trackLabel.attr("display", range ? "none" : null);
+    trackLabel.text(t("spectrum.track")).attr("display", range ? "none" : null);
 
     highlight(state);
   }
