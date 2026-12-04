@@ -60,11 +60,11 @@ em, .taxon { font-style: italic; }
 
 /* "Selected" chips in the Global Filters panel. Reserves two chip rows (24px each + gap) so
    the filters below don't jump as selections come and go. */
-.summary {
+.selection-chips {
   display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 6px;
   min-height: 54px;
 }
-.summary-empty { color: var(--ink-3); font-size: 12px; line-height: 24px; }
+.selection-empty { color: var(--ink-3); font-size: 12px; line-height: 24px; }
 
 .chip-active {
   display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
@@ -122,8 +122,7 @@ em, .taxon { font-style: italic; }
   color: var(--ink-3); font-size: 11px; text-decoration: underline;
 }
 .link:hover { color: var(--ink); }
-.control { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; }
-.control select { padding: 2px 4px; border: 1px solid var(--line-2); border-radius: 5px; background: var(--panel); }
+
 
 .segmented { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
 .segmented button {
@@ -168,7 +167,7 @@ em, .taxon { font-style: italic; }
 .toggle .n { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
 .toggle:not(.on) .name { color: var(--ink-3); }
 .toggle.empty.on .n { color: #c0392b; }
-.check { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+
 
 /* ---------- Table ---------- */
 .table-scroll { overflow: auto; }

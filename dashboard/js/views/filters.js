@@ -7,7 +7,7 @@ import { defaultFilters } from "../store.js";
 const d3 = window.d3;
 
 const RECORD_OPTIONS = [
-  { value: 1, label: "Any", title: "At least one record since 2000, or checklist presence" },
+  { value: 1, label: "Any" },
   { value: 10, label: "≥10" },
   { value: 100, label: "≥100" },
   { value: 1000, label: "≥1k" },
@@ -27,8 +27,9 @@ export function createFilters(root, db, store) {
   const seg = rec.append("div").attr("class", "segmented");
   const recBtns = seg.selectAll("button").data(RECORD_OPTIONS).join("button").attr("type", "button")
     .text((d) => d.label)
-    .attr("title", (d) => d.title ||
-      `At least ${fmtInt(d.value)} occurrence records since ${db.meta.records_since}`)
+    .attr("title", (d) => (d.value === 1
+      ? `At least one record since ${db.meta.records_since}, or checklist presence`
+      : `At least ${fmtInt(d.value)} occurrence records since ${db.meta.records_since}`))
     .on("click", (e, d) => setFilter("minRecords", d.value));
 
   const cols = body.append("div").attr("class", "filter-columns");

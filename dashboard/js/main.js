@@ -30,7 +30,7 @@ async function main() {
     createTable(d3.select("#table"), db, store),
     createMap(d3.select("#map"), db, store),
     createDetails(d3.select("#details"), db, store),
-    createStatus(db, store),
+    createSelection(db, store),
   ];
 
   let derived = derive(db, store.get());
@@ -78,8 +78,8 @@ async function main() {
 }
 
 // "Selected" section of the Global Filters panel: removable chips for each active selection.
-function createStatus(db, store) {
-  const el = d3.select("#status");
+function createSelection(db, store) {
+  const el = d3.select("#selection");
   const clearAll = d3.select("#btn-clear-selection")
     .on("click", () => store.set({ regions: new Set(), colorRange: null, selectedSample: null }));
   el.on("click", (event) => {
@@ -108,7 +108,7 @@ function createStatus(db, store) {
           <button data-clear="sample" title="Clear sample">×</button></span>`);
       }
       el.html(chips.length ? chips.join("")
-        : `<span class="summary-empty">Click a province, colour band or sample to select it.</span>`);
+        : `<span class="selection-empty">Click a province, colour band or sample to select it.</span>`);
       clearAll.style("visibility", chips.length ? null : "hidden");
     },
   };

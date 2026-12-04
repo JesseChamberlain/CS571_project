@@ -2,6 +2,8 @@
 // recorded in each province. With a colour range: the same, tinted with the range's mean colour.
 // With a selected sample: where that sample's taxon is recorded, in the sample's colour
 // (hatched where presence comes from the checklist only). Click provinces to select them.
+// Selected, hovered and sample-linked provinces get white-cased outlines; swatches west of
+// the coast compare the selected and hovered sample colours.
 import { showTip, moveTip, hideTip } from "../tooltip.js";
 import { meanColor, recordCount } from "../data.js";
 import { esc, fmtInt } from "../util.js";
