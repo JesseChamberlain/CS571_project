@@ -1,5 +1,5 @@
 :root {
-  --bg: #f4f3ef;
+  --bg: #e8e6df;
   --panel: #ffffff;
   --ink: #1d1d1f;
   --ink-2: #55534e;
@@ -32,7 +32,7 @@ em, .taxon { font-style: italic; }
   padding: var(--gap);
   gap: var(--gap);
   grid-template-columns:
-    clamp(290px, 17vw, 400px)
+    clamp(430px, calc(17vw + 140px), 540px)
     minmax(0, 1fr)
     clamp(340px, calc((100vh - 110px) * 0.58), 38vw);
   grid-template-rows: auto clamp(170px, 21vh, 250px) minmax(0, 1fr);
@@ -56,20 +56,25 @@ em, .taxon { font-style: italic; }
 }
 .title-block h1 { font-size: 20px; letter-spacing: -0.01em; }
 .subtitle { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; }
-.status { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
-.status .stat { color: var(--ink-2); margin-right: 8px; }
-.status .stat b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.header-actions { display: flex; gap: 8px; }
+.header-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* "Selected" chips in the Global Filters panel. Reserves two chip rows (24px each + gap) so
+   the filters below don't jump as selections come and go. */
+.selection-chips {
+  display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 6px;
+  min-height: 54px;
+}
+.selection-empty { color: var(--ink-3); font-size: 12px; line-height: 24px; }
 
 .chip-active {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 4px 3px 8px;
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 2px 3px 2px 8px;
   border: 1px solid var(--line-2); border-radius: 999px;
   background: var(--panel); font-size: 12px;
 }
 .chip-active .sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); }
 .chip-active button {
-  border: 0; background: var(--muted-fill); border-radius: 999px;
+  border: 0; background: var(--muted-fill); border-radius: 999px; flex: none;
   width: 18px; height: 18px; line-height: 16px; padding: 0; cursor: pointer;
 }
 .chip-active button:hover { background: var(--line-2); }
@@ -91,9 +96,10 @@ em, .taxon { font-style: italic; }
   border-bottom: 1px solid var(--line);
   min-height: 38px;
 }
-.panel-header h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+.panel-header h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink); }
 .panel-header .hint { color: var(--ink-3); font-size: 12px; }
 .panel-header .count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.panel-header .count b { color: var(--ink); }
 .panel-header .map-caption { color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spacer { flex: 1; }
 .panel-body { flex: 1; min-height: 0; position: relative; }
@@ -116,8 +122,7 @@ em, .taxon { font-style: italic; }
   color: var(--ink-3); font-size: 11px; text-decoration: underline;
 }
 .link:hover { color: var(--ink); }
-.control { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; }
-.control select { padding: 2px 4px; border: 1px solid var(--line-2); border-radius: 5px; background: var(--panel); }
+
 
 .segmented { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
 .segmented button {
@@ -128,26 +133,41 @@ em, .taxon { font-style: italic; }
 .segmented button.active { background: var(--ink); color: #fff; }
 
 /* ---------- Filters ---------- */
+.filter-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
+.filter-col { min-width: 0; }
 .filter-group { padding: 8px 0 4px; border-bottom: 1px dashed var(--line); }
 .filter-group:last-child { border-bottom: 0; }
-.fg-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.fg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .fg-head span { font-weight: 600; font-size: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 8px; border-radius: 999px;
-  border: 1px solid var(--line-2); cursor: pointer; user-select: none;
-  font-size: 12px; background: var(--panel);
+
+.panel-filters .segmented { display: flex; }
+.panel-filters .segmented button { flex: 1; padding: 2px 4px; }
+
+.toggles { display: flex; flex-direction: column; }
+.toggle {
+  position: relative;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  padding: 3px 4px; margin: 0 -4px; border-radius: 5px;
+  font-size: 12px; cursor: pointer; user-select: none;
 }
-.chip input { display: none; }
-.chip .n { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 11px; }
-.chip:not(.on) { color: var(--ink-3); border-style: dashed; background: transparent; }
-.chip:not(.on) > span:first-of-type { text-decoration: line-through; }
-.chip.on { background: #efeee9; border-color: var(--ink-3); }
-.chip.on::before { content: "✓"; font-size: 10px; color: var(--ink); }
-.chip:hover { border-color: var(--ink); }
-.chip.empty.on .n { color: #c0392b; }
-.check { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+.toggle:hover { background: var(--row-hover); }
+/* Visually hidden but still focusable and announced as a switch. */
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.toggle .switch {
+  position: relative; width: 26px; height: 15px; border-radius: 999px;
+  background: var(--line-2); transition: background .15s;
+}
+.toggle .switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s;
+}
+.toggle input:checked + .switch { background: var(--ink); }
+.toggle input:checked + .switch::after { transform: translateX(11px); }
+.toggle input:focus-visible + .switch { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+.toggle .n { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+.toggle:not(.on) .name { color: var(--ink-3); }
+.toggle.empty.on .n { color: #c0392b; }
+
 
 /* ---------- Table ---------- */
 .table-scroll { overflow: auto; }
@@ -166,9 +186,12 @@ table.samples td {
   max-width: 260px; overflow: hidden; text-overflow: ellipsis;
 }
 table.samples tbody tr { cursor: pointer; }
-table.samples tbody tr:hover td { background: var(--row-hover); }
+/* Hovered: light warm tint + thin grey bar. Selected: darker fill + dark bar (wins when both). */
+table.samples tbody tr.hovered td { background: #f1eee4; }
+table.samples tbody tr.hovered td:first-child { box-shadow: inset 3px 0 0 var(--ink-3); }
 table.samples tbody tr.selected td { background: var(--row-select); }
 table.samples tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--select); }
+table.samples tbody tr.selected.hovered td { background: #e2dfd5; }
 .swatch { display: inline-block; width: 34px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.12); vertical-align: middle; }
 .missing { color: #b9b6ad; }
 .reps { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -187,17 +210,31 @@ table.samples tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(-
 
 /* ---------- Map ---------- */
 .map .region { stroke: #fff; stroke-width: .8; cursor: pointer; transition: fill .25s; }
-.map .region.linked { stroke-width: 2.5; }
-.map .region.hover { stroke: var(--ink); stroke-width: 1.6; }
-.map .region.selected { stroke: var(--select); stroke-width: 2.8; }
-.map .label {
-  font-size: 11px; font-weight: 600; text-anchor: middle; dominant-baseline: middle;
-  pointer-events: none; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 3px;
+/* Highlight outlines: a white casing under each coloured line keeps it visible on any fill. */
+.map .outline-casing path, .map .outline path { fill: none; pointer-events: none; stroke-linejoin: round; }
+.map .outline-casing path { stroke: #fff; }
+.map .outline-casing .linked, .map .outline-casing .selected { stroke-width: 6.5; }
+.map .outline-casing .hover { stroke-width: 5.5; }
+.map .outline .linked { stroke-width: 3.5; }
+.map .outline .hover { stroke: var(--ink); stroke-width: 2.5; }
+.map .outline .selected { stroke: var(--select); stroke-width: 3.5; }
+/* Province codes sit in small white badges (matching the white borders); selected ones invert. */
+.map .label { pointer-events: none; }
+.map .label text {
+  font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: central;
   fill: var(--ink);
 }
-.map .label.selected { font-size: 12.5px; }
+.map .label .badge { fill: rgba(255,255,255,.92); stroke: rgba(0,0,0,.18); stroke-width: .75; }
+.map .label .leader { stroke: var(--ink-2); stroke-width: 1; }
+.map .label.selected .badge { fill: var(--select); stroke: var(--select); }
+.map .label.selected text { fill: #fff; }
 .map .legend text { font-size: 11px; fill: var(--ink-2); }
 .map .legend .title { font-weight: 600; fill: var(--ink); }
+.map .compare { pointer-events: none; }
+.map .compare .frame { fill: none; stroke: rgba(0,0,0,.2); }
+.map .compare .kind { font-size: 10px; letter-spacing: .04em; fill: var(--ink-3); }
+.map .compare .name { font-size: 11.5px; fill: var(--ink); }
+.map .compare text { paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 
 /* ---------- Details ---------- */
 .details h3 { font-size: 15px; margin-bottom: 2px; }

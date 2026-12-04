@@ -2,6 +2,8 @@
 // recorded in each province. With a colour range: the same, tinted with the range's mean colour.
 // With a selected sample: where that sample's taxon is recorded, in the sample's colour
 // (hatched where presence comes from the checklist only). Click provinces to select them.
+// Selected, hovered and sample-linked provinces get white-cased outlines; swatches west of
+// the coast compare the selected and hovered sample colours.
 import { showTip, moveTip, hideTip } from "../tooltip.js";
 import { meanColor, recordCount } from "../data.js";
 import { esc, fmtInt } from "../util.js";
@@ -10,6 +12,11 @@ const d3 = window.d3;
 const BASE = "#efeee9";
 const NONE = "#e4e2dc";
 const RAMP_START = "#dedcd4";
+// Screen-pixel offsets for labels whose province is too narrow to hold a badge; these get a
+// short leader line back to the province's label point.
+const LABEL_OFFSET = { LK: [22, -6] };
+const OUTLINE_ORDER = { linked: 0, hover: 1, selected: 2 };   // later draws on top
+const SWATCH = { w: 44, h: 30 };
 
 export function createMap(root, db, store) {
   const body = root.select(".panel-body");
@@ -24,8 +31,15 @@ export function createMap(root, db, store) {
   const gradient = defs.append("linearGradient").attr("id", "legend-grad");
 
   const gRegions = svg.append("g");
+  // Highlight outlines live on their own layers: every white casing first, then every
+  // coloured line, so an outline stays visible on any fill and casings never cover lines.
+  const gCasing = svg.append("g").attr("class", "outline-casing");
+  const gOutline = svg.append("g").attr("class", "outline");
   const gLabels = svg.append("g");
   const gLegend = svg.append("g").attr("class", "legend").attr("transform", "translate(14,14)");
+  // Selected vs hovered sample colours, stacked so they can be compared directly.
+  const gCompare = svg.append("g").attr("class", "legend compare");
+  let compareBox = { x: 14, y: 110, w: 180 };
   const caption = d3.select("#map-caption");
 
   const features = db.provinces.features;
@@ -48,8 +62,25 @@ export function createMap(root, db, store) {
     .on("pointermove", moveTip)
     .on("pointerleave", () => { store.set({ hoverRegion: null }); hideTip(); });
 
-  const labels = gLabels.selectAll("text").data(features, (d) => d.properties.code)
-    .join("text").attr("class", "label").text((d) => d.properties.code);
+  const labels = gLabels.selectAll("g").data(features, (d) => d.properties.code)
+    .join("g").attr("class", "label");
+  labels.filter((d) => LABEL_OFFSET[d.properties.code]).append("line").attr("class", "leader")
+    .attr("x1", 0).attr("y1", 0)
+    .attr("x2", (d) => -LABEL_OFFSET[d.properties.code][0])
+    .attr("y2", (d) => -LABEL_OFFSET[d.properties.code][1]);
+  labels.append("rect").attr("class", "badge").attr("rx", 4);
+  labels.append("text").text((d) => d.properties.code);
+
+  // Fit each badge to its text (font size comes from CSS, so measure after rendering).
+  function sizeBadges() {
+    labels.each(function () {
+      const b = this.querySelector("text").getBBox();
+      if (!b.width) return;
+      d3.select(this).select("rect")
+        .attr("x", b.x - 4).attr("y", b.y - 1)
+        .attr("width", b.width + 8).attr("height", b.height + 2);
+    });
+  }
 
   function layout() {
     const r = body.node().getBoundingClientRect();
@@ -59,8 +90,50 @@ export function createMap(root, db, store) {
     regions.attr("d", path);
     labels.attr("transform", (d) => {
       const [lx, ly] = projection([d.properties.label_x, d.properties.label_y]);
-      return `translate(${lx},${ly})`;
+      const [dx, dy] = LABEL_OFFSET[d.properties.code] || [0, 0];
+      return `translate(${lx + dx},${ly + dy})`;
     });
+    sizeBadges();
+    // Compare swatches go in the open water west of PeP, below the legend.
+    const pep = path.bounds(features.find((f) => f.properties.code === "PeP"));
+    compareBox = { x: 14, y: Math.max(110, pep[0][1] + 8), w: pep[0][0] - 14 - 12 };
+  }
+
+  function renderCompare(state) {
+    const pick = (id) => (id != null ? db.sampleById.get(id) : null);
+    const sel = pick(state.selectedSample);
+    const hov = state.hoverSample !== state.selectedSample ? pick(state.hoverSample) : null;
+    const items = [sel && { title: "Selected", s: sel }, hov && { title: "Hovered", s: hov }].filter(Boolean);
+
+    gCompare.attr("transform", `translate(${compareBox.x},${compareBox.y})`);
+    const g = gCompare.selectAll("g.item").data(items, (d) => d.title)
+      .join((enter) => {
+        const e = enter.append("g").attr("class", "item");
+        e.append("rect").attr("class", "cmp-swatch").attr("width", SWATCH.w).attr("height", SWATCH.h);
+        e.append("text").attr("class", "kind").attr("x", SWATCH.w + 8).attr("y", 12);
+        e.append("text").attr("class", "name").attr("x", SWATCH.w + 8).attr("y", 25);
+        return e;
+      })
+      .attr("transform", (d, i) => `translate(0,${i * SWATCH.h})`);
+    g.select(".cmp-swatch").attr("fill", (d) => d.s.hex);
+    g.select(".kind").text((d) => `${d.title.toUpperCase()} · ${d.s.hex}`);
+    const maxText = compareBox.w - SWATCH.w - 8;
+    g.select(".name").each(function (d) { fitText(this, d.s.label, maxText); });
+    // One frame around the stack, so the two swatches read as a single comparison.
+    gCompare.selectAll("rect.frame").data(items.length ? [items.length] : []).join("rect")
+      .attr("class", "frame").attr("width", SWATCH.w).attr("height", (n) => n * SWATCH.h).attr("rx", 2)
+      .raise();
+  }
+
+  // Set text, trimming with an ellipsis until it fits maxWidth (hidden if there's no room).
+  function fitText(node, text, maxWidth) {
+    node.textContent = maxWidth > 30 ? text : "";
+    if (maxWidth <= 30) return;
+    let s = text;
+    while (s.length > 1 && node.getComputedTextLength() > maxWidth) {
+      s = s.slice(0, -1);
+      node.textContent = `${s.trimEnd()}…`;
+    }
   }
 
   function regionTip(p) {
@@ -166,15 +239,20 @@ export function createMap(root, db, store) {
     const linkedSample = state.hoverSample != null && state.hoverSample !== state.selectedSample
       ? db.sampleById.get(state.hoverSample) : null;
     const linked = linkedSample ? lastDerived.presentIn(linkedSample) : new Map();
-    regions
-      .classed("selected", (d) => state.regions.has(d.properties.code))
-      .classed("hover", (d) => state.hoverRegion === d.properties.code)
-      .classed("linked", (d) => linked.has(d.properties.code))
-      .style("stroke", (d) => (linked.has(d.properties.code) && !state.regions.has(d.properties.code)
-        ? linkedSample.hex : null));
-    regions.filter(".linked").raise();
-    regions.filter(".hover").raise();
-    regions.filter(".selected").raise();
+    const kind = (code) => (state.regions.has(code) ? "selected"
+      : state.hoverRegion === code ? "hover" : linked.has(code) ? "linked" : null);
+    const marked = features
+      .map((d) => ({ d, kind: kind(d.properties.code) }))
+      .filter((m) => m.kind)
+      .sort((a, b) => OUTLINE_ORDER[a.kind] - OUTLINE_ORDER[b.kind]);
+    for (const layer of [gCasing, gOutline]) {
+      layer.selectAll("path").data(marked, (m) => m.d.properties.code).join("path")
+        .attr("class", (m) => m.kind)
+        .attr("d", (m) => path(m.d))
+        .order();
+    }
+    gOutline.selectAll("path").style("stroke", (m) => (m.kind === "linked" ? linkedSample.hex : null));
+    renderCompare(state);
   }
 
   new ResizeObserver(() => { if (lastState) update(lastState, lastDerived); }).observe(body.node());

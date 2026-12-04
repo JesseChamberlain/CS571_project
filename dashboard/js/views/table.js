@@ -31,9 +31,6 @@ export function createTable(root, db, store) {
       cellTitle: (s) => s.mordant_raw || s.mordant_class },
     { key: "hue", label: "Hue family", value: (s) => db.meta.orders.hue_family.indexOf(s.hue_family),
       html: (s) => esc(s.hue_family) },
-    { key: "L", label: "L*", num: true, value: (s) => s.L, html: (s) => s.L },
-    { key: "C", label: "C*", num: true, value: (s) => s.C, html: (s) => s.C },
-    { key: "h", label: "h°", num: true, value: (s) => s.h, html: (s) => s.h },
     { key: "provinces", label: "Prov.", num: true, value: (s, d) => d.presentIn(s).size,
       html: (s, d) => d.presentIn(s).size || '<span class="missing">0</span>',
       title: () => "Provinces where the taxon is recorded (current thresholds)" },
@@ -70,7 +67,8 @@ export function createTable(root, db, store) {
       .html((c) => `${esc(c.label)}<span class="arrow">${c.key === sort.key ? (sort.dir > 0 ? "▲" : "▼") : ""}</span>`);
 
     const rows = sortedRows();
-    countEl.text(`${fmtInt(rows.length)} of ${fmtInt(db.samples.length)}`);
+    countEl.html(`<b>${fmtInt(rows.length)}</b> of ${fmtInt(db.samples.length)} samples · ` +
+      `<b>${fmtInt(derived.taxaVisible.size)}</b> taxa`);
     empty.style("display", rows.length ? "none" : null);
 
     tbody.selectAll("tr").data(rows, (s) => s.sample_id)
@@ -82,6 +80,7 @@ export function createTable(root, db, store) {
           store.set({ selectedSample: cur === s.sample_id ? null : s.sample_id });
         }))
       .classed("selected", (s) => s.sample_id === state.selectedSample)
+      .classed("hovered", (s) => s.sample_id === state.hoverSample)
       .order()
       .selectAll("td").data((s) => columns.map((c) => ({ c, s })))
       .join("td")
@@ -100,6 +99,12 @@ export function createTable(root, db, store) {
   function update(state, derived) {
     lastState = state; lastDerived = derived;
     render();
+  }
+
+  // Hover comes from the shared state, so a sample hovered in the spectrum lights up here too.
+  function highlight(state) {
+    lastState = state;
+    tbody.selectAll("tr").classed("hovered", (s) => s.sample_id === state.hoverSample);
   }
 
   // Download what's on screen, e.g. to tabulate and compare provinces by hand (T9).
@@ -121,5 +126,5 @@ export function createTable(root, db, store) {
     downloadCsv(`natural-dyes-${tag}.csv`, rows);
   });
 
-  return { update };
+  return { update, highlight };
 }

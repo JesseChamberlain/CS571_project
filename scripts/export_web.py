@@ -74,8 +74,7 @@ MORDANT_GROUP = {
 MORDANT_ORDER = ["Alum", "Iron", "Plant-based", "None", "Other", "Not recorded"]
 
 THREATENED = {"NT", "VU", "EN", "CR", "RE"}
-STATUS_ORDER = ["Least concern", "Near threatened or worse", "Protected", "Invasive",
-                "Not assessed"]
+STATUS_ORDER = ["Least concern", "Near threatened or worse", "Protected", "Invasive"]
 
 GROUP_ORDER = ["vascular plant", "fungus", "lichen", "alga"]
 HUE_ORDER = ["red/pink", "orange/brown", "yellow", "green", "blue", "purple", "neutral"]
@@ -101,16 +100,16 @@ def records(df):
 def status_tags(t):
     tags = []
     rl = t["red_list"] or ""
-    if rl == "LC":
-        tags.append("Least concern")
+    # Not-assessed taxa (NA aliens, DD, or no checklist match) are bundled with LC so every
+    # taxon is either "Least concern" or "Near threatened or worse".
     if rl in THREATENED:
         tags.append("Near threatened or worse")
+    else:
+        tags.append("Least concern")
     if t["protection"]:
         tags.append("Protected")
     if t["invasive"] == "True":
         tags.append("Invasive")
-    if rl not in THREATENED and rl != "LC":
-        tags.append("Not assessed")     # NA (aliens), DD, or no checklist match
     return tags
 
 
