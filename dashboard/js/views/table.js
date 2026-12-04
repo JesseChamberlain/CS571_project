@@ -67,7 +67,8 @@ export function createTable(root, db, store) {
       .html((c) => `${esc(c.label)}<span class="arrow">${c.key === sort.key ? (sort.dir > 0 ? "▲" : "▼") : ""}</span>`);
 
     const rows = sortedRows();
-    countEl.text(`${fmtInt(rows.length)} of ${fmtInt(db.samples.length)}`);
+    countEl.html(`<b>${fmtInt(rows.length)}</b> of ${fmtInt(db.samples.length)} samples · ` +
+      `<b>${fmtInt(derived.taxaVisible.size)}</b> taxa`);
     empty.style("display", rows.length ? "none" : null);
 
     tbody.selectAll("tr").data(rows, (s) => s.sample_id)

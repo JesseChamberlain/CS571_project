@@ -13,10 +13,8 @@
         <h1>Natural Dyes of Finland</h1>
         <p class="subtitle">BioColour dye samples, linked to where their source plants and fungi are recorded across the 21 biogeographical provinces</p>
       </div>
-      <div class="status" id="status"></div>
       <div class="header-actions">
         <button type="button" class="btn" id="btn-sources">Sources</button>
-        <button type="button" class="btn" id="btn-reset" title="Clear all filters and selections (Esc clears one step at a time)">Reset all</button>
       </div>
     </header>
 
@@ -30,8 +28,20 @@
 
     <aside class="left-column">
       <section class="panel panel-filters" id="filters">
-        <div class="panel-header"><h2>Global Filters</h2></div>
-        <div class="panel-body"></div>
+        <div class="panel-header">
+          <h2>Global Filters</h2>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-small" id="btn-reset" title="Clear all filters and selections (Esc clears one step at a time)">Reset all</button>
+        </div>
+        <div class="panel-body">
+          <div class="filter-group">
+            <div class="fg-head">
+              <span>Selected</span>
+              <button type="button" class="link" id="btn-clear-selection" title="Clear provinces, colour range and sample (keeps filters)">clear</button>
+            </div>
+            <div class="summary" id="status"></div>
+          </div>
+        </div>
       </section>
       <section class="panel panel-details" id="details">
         <div class="panel-header"><h2 id="details-title">Details</h2></div>

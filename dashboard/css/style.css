@@ -56,20 +56,25 @@ em, .taxon { font-style: italic; }
 }
 .title-block h1 { font-size: 20px; letter-spacing: -0.01em; }
 .subtitle { margin: 2px 0 0; color: var(--ink-2); font-size: 12px; }
-.status { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
-.status .stat { color: var(--ink-2); margin-right: 8px; }
-.status .stat b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.header-actions { display: flex; gap: 8px; }
+.header-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* "Selected" chips in the Global Filters panel. Reserves two chip rows (24px each + gap) so
+   the filters below don't jump as selections come and go. */
+.summary {
+  display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 6px;
+  min-height: 54px;
+}
+.summary-empty { color: var(--ink-3); font-size: 12px; line-height: 24px; }
 
 .chip-active {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 3px 4px 3px 8px;
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  padding: 2px 3px 2px 8px;
   border: 1px solid var(--line-2); border-radius: 999px;
   background: var(--panel); font-size: 12px;
 }
 .chip-active .sw { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.15); }
 .chip-active button {
-  border: 0; background: var(--muted-fill); border-radius: 999px;
+  border: 0; background: var(--muted-fill); border-radius: 999px; flex: none;
   width: 18px; height: 18px; line-height: 16px; padding: 0; cursor: pointer;
 }
 .chip-active button:hover { background: var(--line-2); }
@@ -94,6 +99,7 @@ em, .taxon { font-style: italic; }
 .panel-header h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
 .panel-header .hint { color: var(--ink-3); font-size: 12px; }
 .panel-header .count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.panel-header .count b { color: var(--ink); }
 .panel-header .map-caption { color: var(--ink-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .spacer { flex: 1; }
 .panel-body { flex: 1; min-height: 0; position: relative; }
@@ -128,25 +134,40 @@ em, .taxon { font-style: italic; }
 .segmented button.active { background: var(--ink); color: #fff; }
 
 /* ---------- Filters ---------- */
+.filter-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 14px; }
+.filter-col { min-width: 0; }
 .filter-group { padding: 8px 0 4px; border-bottom: 1px dashed var(--line); }
 .filter-group:last-child { border-bottom: 0; }
-.fg-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.fg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .fg-head span { font-weight: 600; font-size: 12px; }
-.chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 3px 8px; border-radius: 999px;
-  border: 1px solid var(--line-2); cursor: pointer; user-select: none;
-  font-size: 12px; background: var(--panel);
+
+.panel-filters .segmented { display: flex; }
+.panel-filters .segmented button { flex: 1; padding: 2px 4px; }
+
+.toggles { display: flex; flex-direction: column; }
+.toggle {
+  position: relative;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px;
+  padding: 3px 4px; margin: 0 -4px; border-radius: 5px;
+  font-size: 12px; cursor: pointer; user-select: none;
 }
-.chip input { display: none; }
-.chip .n { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 11px; }
-.chip:not(.on) { color: var(--ink-3); border-style: dashed; background: transparent; }
-.chip:not(.on) > span:first-of-type { text-decoration: line-through; }
-.chip.on { background: #efeee9; border-color: var(--ink-3); }
-.chip.on::before { content: "✓"; font-size: 10px; color: var(--ink); }
-.chip:hover { border-color: var(--ink); }
-.chip.empty.on .n { color: #c0392b; }
+.toggle:hover { background: var(--row-hover); }
+/* Visually hidden but still focusable and announced as a switch. */
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.toggle .switch {
+  position: relative; width: 26px; height: 15px; border-radius: 999px;
+  background: var(--line-2); transition: background .15s;
+}
+.toggle .switch::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s;
+}
+.toggle input:checked + .switch { background: var(--ink); }
+.toggle input:checked + .switch::after { transform: translateX(11px); }
+.toggle input:focus-visible + .switch { outline: 2px solid var(--ink-3); outline-offset: 2px; }
+.toggle .n { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; text-align: right; }
+.toggle:not(.on) .name { color: var(--ink-3); }
+.toggle.empty.on .n { color: #c0392b; }
 .check { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: var(--ink-2); cursor: pointer; }
 
 /* ---------- Table ---------- */

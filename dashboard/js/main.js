@@ -77,9 +77,11 @@ async function main() {
   d3.select("#btn-sources").on("click", () => document.getElementById("sources-dialog").showModal());
 }
 
-// Header: live counts plus removable chips for each active selection.
+// "Selected" section of the Global Filters panel: removable chips for each active selection.
 function createStatus(db, store) {
   const el = d3.select("#status");
+  const clearAll = d3.select("#btn-clear-selection")
+    .on("click", () => store.set({ regions: new Set(), colorRange: null, selectedSample: null }));
   el.on("click", (event) => {
     const b = event.target.closest("button[data-clear]");
     if (!b) return;
@@ -89,7 +91,7 @@ function createStatus(db, store) {
     if (k === "regions") store.set({ regions: new Set() });
   });
   return {
-    update(s, d) {
+    update(s) {
       const chips = [];
       if (s.regions.size) {
         chips.push(`<span class="chip-active">Provinces: ${[...s.regions].map(esc).join(", ")}
@@ -105,8 +107,9 @@ function createStatus(db, store) {
         chips.push(`<span class="chip-active"><span class="sw" style="background:${smp.hex}"></span>${esc(smp.label)}
           <button data-clear="sample" title="Clear sample">×</button></span>`);
       }
-      el.html(`<span class="stat"><b>${fmtInt(d.visible.length)}</b> of ${fmtInt(db.samples.length)} samples ·
-        <b>${fmtInt(d.taxaVisible.size)}</b> taxa</span>${chips.join("")}`);
+      el.html(chips.length ? chips.join("")
+        : `<span class="summary-empty">Click a province, colour band or sample to select it.</span>`);
+      clearAll.style("visibility", chips.length ? null : "hidden");
     },
   };
 }
