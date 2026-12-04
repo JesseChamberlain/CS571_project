@@ -1,5 +1,5 @@
 :root {
-  --bg: #f4f3ef;
+  --bg: #e8e6df;
   --panel: #ffffff;
   --ink: #1d1d1f;
   --ink-2: #55534e;
@@ -96,7 +96,7 @@ em, .taxon { font-style: italic; }
   border-bottom: 1px solid var(--line);
   min-height: 38px;
 }
-.panel-header h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-2); }
+.panel-header h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink); }
 .panel-header .hint { color: var(--ink-3); font-size: 12px; }
 .panel-header .count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .panel-header .count b { color: var(--ink); }
@@ -187,9 +187,12 @@ table.samples td {
   max-width: 260px; overflow: hidden; text-overflow: ellipsis;
 }
 table.samples tbody tr { cursor: pointer; }
-table.samples tbody tr:hover td { background: var(--row-hover); }
+/* Hovered: light warm tint + thin grey bar. Selected: darker fill + dark bar (wins when both). */
+table.samples tbody tr.hovered td { background: #f1eee4; }
+table.samples tbody tr.hovered td:first-child { box-shadow: inset 3px 0 0 var(--ink-3); }
 table.samples tbody tr.selected td { background: var(--row-select); }
 table.samples tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--select); }
+table.samples tbody tr.selected.hovered td { background: #e2dfd5; }
 .swatch { display: inline-block; width: 34px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.12); vertical-align: middle; }
 .missing { color: #b9b6ad; }
 .reps { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
@@ -208,17 +211,31 @@ table.samples tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(-
 
 /* ---------- Map ---------- */
 .map .region { stroke: #fff; stroke-width: .8; cursor: pointer; transition: fill .25s; }
-.map .region.linked { stroke-width: 2.5; }
-.map .region.hover { stroke: var(--ink); stroke-width: 1.6; }
-.map .region.selected { stroke: var(--select); stroke-width: 2.8; }
-.map .label {
-  font-size: 11px; font-weight: 600; text-anchor: middle; dominant-baseline: middle;
-  pointer-events: none; paint-order: stroke; stroke: rgba(255,255,255,.85); stroke-width: 3px;
+/* Highlight outlines: a white casing under each coloured line keeps it visible on any fill. */
+.map .outline-casing path, .map .outline path { fill: none; pointer-events: none; stroke-linejoin: round; }
+.map .outline-casing path { stroke: #fff; }
+.map .outline-casing .linked, .map .outline-casing .selected { stroke-width: 6.5; }
+.map .outline-casing .hover { stroke-width: 5.5; }
+.map .outline .linked { stroke-width: 3.5; }
+.map .outline .hover { stroke: var(--ink); stroke-width: 2.5; }
+.map .outline .selected { stroke: var(--select); stroke-width: 3.5; }
+/* Province codes sit in small white badges (matching the white borders); selected ones invert. */
+.map .label { pointer-events: none; }
+.map .label text {
+  font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: central;
   fill: var(--ink);
 }
-.map .label.selected { font-size: 12.5px; }
+.map .label .badge { fill: rgba(255,255,255,.92); stroke: rgba(0,0,0,.18); stroke-width: .75; }
+.map .label .leader { stroke: var(--ink-2); stroke-width: 1; }
+.map .label.selected .badge { fill: var(--select); stroke: var(--select); }
+.map .label.selected text { fill: #fff; }
 .map .legend text { font-size: 11px; fill: var(--ink-2); }
 .map .legend .title { font-weight: 600; fill: var(--ink); }
+.map .compare { pointer-events: none; }
+.map .compare .frame { fill: none; stroke: rgba(0,0,0,.2); }
+.map .compare .kind { font-size: 10px; letter-spacing: .04em; fill: var(--ink-3); }
+.map .compare .name { font-size: 11.5px; fill: var(--ink); }
+.map .compare text { paint-order: stroke; stroke: #fff; stroke-width: 3px; }
 
 /* ---------- Details ---------- */
 .details h3 { font-size: 15px; margin-bottom: 2px; }

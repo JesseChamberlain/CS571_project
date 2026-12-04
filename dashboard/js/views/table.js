@@ -80,6 +80,7 @@ export function createTable(root, db, store) {
           store.set({ selectedSample: cur === s.sample_id ? null : s.sample_id });
         }))
       .classed("selected", (s) => s.sample_id === state.selectedSample)
+      .classed("hovered", (s) => s.sample_id === state.hoverSample)
       .order()
       .selectAll("td").data((s) => columns.map((c) => ({ c, s })))
       .join("td")
@@ -98,6 +99,12 @@ export function createTable(root, db, store) {
   function update(state, derived) {
     lastState = state; lastDerived = derived;
     render();
+  }
+
+  // Hover comes from the shared state, so a sample hovered in the spectrum lights up here too.
+  function highlight(state) {
+    lastState = state;
+    tbody.selectAll("tr").classed("hovered", (s) => s.sample_id === state.hoverSample);
   }
 
   // Download what's on screen, e.g. to tabulate and compare provinces by hand (T9).
@@ -119,5 +126,5 @@ export function createTable(root, db, store) {
     downloadCsv(`natural-dyes-${tag}.csv`, rows);
   });
 
-  return { update };
+  return { update, highlight };
 }
