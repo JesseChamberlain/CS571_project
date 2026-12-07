@@ -1,4 +1,4 @@
-import { loadData, derive } from "./data.js";
+import { loadData, derive, familiesInRanges } from "./data.js";
 import { createStore, initialState, HOVER_KEYS } from "./store.js";
 import { createSpectrum } from "./views/spectrum.js";
 import { createMap } from "./views/map.js";
@@ -60,7 +60,7 @@ async function main() {
     if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
     const s = store.get();
     if (s.selectedSample != null) store.set({ selectedSample: null });
-    else if (s.colorRange) store.set({ colorRange: null });
+    else if (s.colorRanges.length) store.set({ colorRanges: [] });
     else if (s.regions.size) store.set({ regions: new Set() });
   });
 
@@ -115,13 +115,13 @@ function createSources(db) {
 function createSelection(db, store) {
   const el = d3.select("#selection");
   const clearAll = d3.select("#btn-clear-selection")
-    .on("click", () => store.set({ regions: new Set(), colorRange: null, selectedSample: null }));
+    .on("click", () => store.set({ regions: new Set(), colorRanges: [], selectedSample: null }));
   el.on("click", (event) => {
     const b = event.target.closest("button[data-clear]");
     if (!b) return;
     const k = b.dataset.clear;
     if (k === "sample") store.set({ selectedSample: null });
-    if (k === "color") store.set({ colorRange: null });
+    if (k === "color") store.set({ colorRanges: [] });
     if (k === "regions") store.set({ regions: new Set() });
   });
   return {
@@ -131,8 +131,8 @@ function createSelection(db, store) {
         chips.push(`<span class="chip-active">${t("filters.chipProvinces", { list: [...s.regions].map(esc).join(", ") })}
           <button data-clear="regions" title="${t("filters.clearProvinces")}">×</button></span>`);
       }
-      if (s.colorRange) {
-        const fams = db.families.filter((f) => f.end > s.colorRange[0] && f.start < s.colorRange[1]);
+      if (s.colorRanges.length) {
+        const fams = familiesInRanges(db, s.colorRanges);
         chips.push(`<span class="chip-active">${fams.map((f) => `<span class="sw" style="background:${f.color}"></span>`).join("")}
           ${t("filters.chipColour")} <button data-clear="color" title="${t("filters.clearColour")}">×</button></span>`);
       }

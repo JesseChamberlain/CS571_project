@@ -24,7 +24,7 @@ export function initialState(meta) {
   return {
     filters: defaultFilters(meta),
     regions: new Set(),        // samples whose taxon is recorded in any selected province
-    colorRange: null,          // [start, end] in spectrum positions (sample index units)
+    colorRanges: [],           // [[start, end], ...] in spectrum positions; see data.js
     selectedSample: null,      // sample_id
     hoverSample: null,
     hoverRegion: null,

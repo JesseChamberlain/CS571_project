@@ -2,7 +2,7 @@
 //   sample selected   -> colour, sample, taxon, provinces, similar colours (ΔE)
 //   province(s) chosen -> province facts, palette and top taxa per province
 //   nothing selected  -> summary of the current filtered state
-import { deltaE, recordCount } from "../data.js";
+import { deltaE, recordCount, familiesInRanges } from "../data.js";
 import { esc, orMissing, fmtInt, fmtNum, paletteSvg, textOn } from "../util.js";
 import { t, cat, getLang } from "../i18n.js";
 
@@ -18,7 +18,9 @@ export function createDetails(root, db, store) {
     const el = event.target.closest("[data-sample],[data-region],[data-taxon],[data-action]");
     if (!el) return;
     const st = store.get();
-    if (el.dataset.sample) store.set({ selectedSample: +el.dataset.sample });
+    // Clicking a similar-colour tile selects it; the panel re-renders under the pointer, so
+    // clear the hover here (no pointerout will fire for the removed tile).
+    if (el.dataset.sample) store.set({ selectedSample: +el.dataset.sample, hoverSample: null });
     else if (el.dataset.region) {
       const next = new Set(st.regions);
       next.has(el.dataset.region) ? next.delete(el.dataset.region) : next.add(el.dataset.region);
@@ -29,10 +31,29 @@ export function createDetails(root, db, store) {
       if (s) store.set({ selectedSample: s.sample_id });
     } else if (el.dataset.action === "clear-sample") store.set({ selectedSample: null });
     else if (el.dataset.action === "clear-regions") store.set({ regions: new Set() });
-    else if (el.dataset.action === "clear-color") store.set({ colorRange: null });
+    else if (el.dataset.action === "clear-color") store.set({ colorRanges: [] });
+  });
+
+  // Hovering a similar-colour tile hovers that sample everywhere (map colour cards and
+  // outlines, table row, spectrum marker), the same as hovering it in the table.
+  const TILE = ".similar [data-sample]";
+  body.on("pointerover", (event) => {
+    const el = event.target.closest(TILE);
+    if (el && store.get().hoverSample !== +el.dataset.sample) store.set({ hoverSample: +el.dataset.sample });
+  });
+  body.on("pointerout", (event) => {
+    const el = event.target.closest(TILE);
+    if (el && !el.contains(event.relatedTarget)) store.set({ hoverSample: null });
   });
 
   let lastDerived = null;
+
+  // Mark the tile of a sample hovered in any view.
+  function highlight(state) {
+    body.selectAll(TILE).each(function () {
+      this.classList.toggle("hovered", +this.dataset.sample === state.hoverSample);
+    });
+  }
 
   function update(state, derived) {
     lastDerived = derived;
@@ -46,6 +67,7 @@ export function createDetails(root, db, store) {
       title.text(t("details.overview"));
       body.html(overviewHtml(state, derived));
     }
+    highlight(state);
   }
 
   // ---------- sample ----------
@@ -214,12 +236,11 @@ export function createDetails(root, db, store) {
   }
 
   function colorNote(state) {
-    if (!state.colorRange) return "";
-    const [a, b] = state.colorRange;
-    const fams = db.families.filter((f) => f.end > a && f.start < b).map((f) => cat("hue", f.family));
+    if (!state.colorRanges.length) return "";
+    const fams = familiesInRanges(db, state.colorRanges).map((f) => cat("hue", f.family));
     return `<div class="note">${t("details.colourRange", { list: fams.map(esc).join(", ") })}
       <button type="button" class="link" data-action="clear-color">${t("details.clear")}</button></div>`;
   }
 
-  return { update };
+  return { update, highlight };
 }

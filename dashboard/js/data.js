@@ -55,6 +55,51 @@ export async function loadData(base = "data/") {
   };
 }
 
+// ---------- colour selection ----------
+// The colour selection is a list of [start, end] ranges in spectrum positions (sample index
+// units), kept sorted and non-overlapping, so non-adjacent hue bands can be combined.
+// An empty list means no colour selection.
+
+// Sort and merge overlapping or touching ranges.
+export function normalizeRanges(ranges) {
+  const out = [];
+  for (const [a, b] of ranges.slice().sort((p, q) => p[0] - q[0])) {
+    const last = out[out.length - 1];
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else out.push([a, b]);
+  }
+  return out;
+}
+
+export function addRange(ranges, r) {
+  return normalizeRanges([...ranges, r]);
+}
+
+// Remove [a, b] from the selection, splitting any range it cuts through.
+export function subtractRange(ranges, [a, b]) {
+  const out = [];
+  for (const [s, e] of ranges) {
+    if (e <= a || s >= b) { out.push([s, e]); continue; }
+    if (s < a) out.push([s, a]);
+    if (e > b) out.push([b, e]);
+  }
+  return out;
+}
+
+export function coversRange(ranges, [a, b]) {
+  return ranges.some(([s, e]) => s <= a && e >= b);
+}
+
+// Is spectrum position `pos` inside the selection? (No selection: everything is.)
+export function inRanges(ranges, pos) {
+  return !ranges.length || ranges.some(([s, e]) => pos >= s && pos <= e);
+}
+
+// Hue families touched by the selection, in spectrum order.
+export function familiesInRanges(db, ranges) {
+  return db.families.filter((f) => ranges.some(([s, e]) => f.end > s && f.start < e));
+}
+
 export function meanColor(samples) {
   if (!samples.length) return "#cccccc";
   return d3.lab(d3.mean(samples, (s) => s.L), d3.mean(samples, (s) => s.a),
@@ -85,7 +130,7 @@ export function derive(db, s) {
   const presentIn = (sample) => presence.get(sample.taxon_id) || new Map();
 
   const selRegions = [...s.regions];
-  const range = s.colorRange;
+  const ranges = s.colorRanges;
 
   const dims = {
     group: (sm) => f.groups.has(sm.group),
@@ -97,11 +142,7 @@ export function derive(db, s) {
       const p = presentIn(sm);
       return selRegions.some((c) => p.has(c));
     },
-    color: (sm) => {
-      if (!range) return true;
-      const mid = db.order.get(sm.sample_id) + 0.5;
-      return mid >= range[0] && mid <= range[1];
-    },
+    color: (sm) => inRanges(ranges, db.order.get(sm.sample_id) + 0.5),
   };
   const GLOBAL = ["group", "status", "records"];
   const passes = (sm, names) => names.every((n) => dims[n](sm));
