@@ -201,13 +201,16 @@ table.samples tbody tr.selected.hovered td { background: #e2dfd5; }
 .empty-state { padding: 24px; color: var(--ink-3); text-align: center; }
 
 /* ---------- Spectrum ---------- */
+/* No text selection: shift-clicking bands would otherwise highlight their labels. */
+.spectrum { user-select: none; -webkit-user-select: none; }
 .spectrum .band rect { cursor: pointer; }
 .spectrum .band text { font-size: 11px; pointer-events: none; }
 .spectrum .strip rect { shape-rendering: crispEdges; }
-.spectrum .track-bg { fill: #f3f2ee; stroke: var(--line-2); }
+.spectrum .track-bg { fill: #f3f2ee; stroke: var(--line-2); cursor: crosshair; }
 .spectrum .track-label { fill: var(--ink-3); font-size: 11px; pointer-events: none; }
-.spectrum .brush .selection { fill: var(--ink); fill-opacity: .12; stroke: var(--ink); }
-.spectrum .brush .handle { fill: var(--ink); rx: 2; }
+.spectrum .brush .selection { fill: var(--ink); fill-opacity: .12; stroke: var(--ink); cursor: grab; }
+.spectrum .brush .selection:active { cursor: grabbing; }
+.spectrum .brush .handle { fill: var(--ink); cursor: ew-resize; }
 .spectrum .range-outlines { pointer-events: none; }
 .spectrum .range-outline { fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
 .spectrum .marker { pointer-events: none; }

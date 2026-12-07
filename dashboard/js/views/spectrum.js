@@ -1,10 +1,14 @@
 // Colour spectrum: every sample is one stripe, grouped by hue family (each family's width
 // is proportional to its sample count) and ordered muted -> vivid inside it (see data.js). Samples outside the global
-// filters / province selection shrink to a grey (lightness-only) stub. A brush on the
-// track below the strip selects one colour range; clicking a family band selects it, and
-// shift/cmd/ctrl-click adds or removes bands (they don't need to be adjacent).
+// filters / province selection shrink to a grey (lightness-only) stub.
+// Colour selection (a list of ranges, see data.js):
+//   - click a family band to select it; shift/cmd/ctrl-click adds or removes bands
+//   - the track below the strip has one slider per selected range: drag a slider to move it,
+//     drag its edges to resize, double-click to remove. Sliders that meet merge on release.
+//   - drag on empty track for a new range (replaces the selection; with shift, adds to it);
+//     click empty track to clear.
 import { showTip, moveTip, hideTip } from "../tooltip.js";
-import { inRanges, addRange, subtractRange, coversRange } from "../data.js";
+import { inRanges, addRange, subtractRange, coversRange, normalizeRanges } from "../data.js";
 import { esc, sampleTip, textOn, fmtInt } from "../util.js";
 import { t, cat } from "../i18n.js";
 
@@ -27,8 +31,10 @@ export function createSpectrum(root, db, store) {
   const BAND_H = 24, GAP = 6, TRACK_H = 24;
   let W = 0, H = 0, x = d3.scaleLinear(), stripTop = 0, stripH = 0, trackTop = 0;
   let lastState = null, lastDerived = null;
-
-  const brush = d3.brushX().on("brush end", brushed);
+  const HANDLE_W = 6, MIN_W = 1;     // handle width (px); smallest range (samples)
+  // While a slider is being dragged: { list, idx } holds the unmerged ranges, so the dragged
+  // slider keeps its handles even when it overlaps another. Merged into the state on release.
+  let drag = null;
 
   function layout() {
     const r = body.node().getBoundingClientRect();
@@ -41,23 +47,95 @@ export function createSpectrum(root, db, store) {
 
     trackBg.attr("x", m.l).attr("y", trackTop).attr("width", W - m.l - m.r).attr("height", TRACK_H);
     trackLabel.attr("x", W / 2).attr("y", trackTop + TRACK_H / 2 + 4).attr("text-anchor", "middle");
-    brush.extent([[m.l, trackTop], [W - m.r, trackTop + TRACK_H]]);
-    gBrush.call(brush);
-    gBrush.selectAll(".handle").attr("rx", 2);
   }
 
-  // ---------- user input ----------
-  function brushed(event) {
-    if (!event.sourceEvent) return;          // programmatic move: state already set
-    let range = null;
-    if (event.selection) {
-      const [a, b] = event.selection.map(x.invert);
-      range = event.type === "end" ? [Math.round(a), Math.round(b)] : [a, b];
-      if (range[1] - range[0] < 0.5) range = null;
-    }
-    if (event.type === "end" && range) gBrush.call(brush.move, range.map(x));
-    // Dragging the track always gives a single range (replacing any band combination).
-    store.set({ colorRanges: range ? [range] : [] });
+  // ---------- user input: track sliders ----------
+  const posAt = (event) => Math.max(0, Math.min(N, x.invert(event.x)));
+  const additive = (event) => event.sourceEvent && (event.sourceEvent.shiftKey ||
+    event.sourceEvent.metaKey || event.sourceEvent.ctrlKey);
+
+  // Live update while dragging (fractional, merged for filtering only).
+  function pushDrag() {
+    store.set({ colorRanges: normalizeRanges(drag.list.filter(([a, b]) => b - a > 0)) });
+  }
+  // Release: snap to whole samples, merge overlapping/touching sliders.
+  function commitDrag() {
+    const list = drag.list.map(([a, b]) => [Math.round(a), Math.round(b)]).filter(([a, b]) => b - a >= MIN_W);
+    drag = null;
+    store.set({ colorRanges: normalizeRanges(list) });
+  }
+
+  // Empty track: drag out a new range (replacing the selection, or adding with shift);
+  // a plain click without dragging clears the selection.
+  let newStart = 0, moved = false;
+  // d3.drag ignores ctrl-drags by default; allow them (ctrl = add, like shift/cmd).
+  const primaryButton = (event) => !event.button;
+  trackBg.call(d3.drag().container(svg.node()).filter(primaryButton)
+    .on("start", (event) => {
+      newStart = posAt(event); moved = false;
+      const base = additive(event) ? store.get().colorRanges.map((r) => r.slice()) : [];
+      drag = { list: [...base, [newStart, newStart]], idx: base.length };
+    })
+    .on("drag", (event) => {
+      moved = true;
+      const p = posAt(event);
+      drag.list[drag.idx] = [Math.min(newStart, p), Math.max(newStart, p)];
+      pushDrag();
+    })
+    .on("end", (event) => {
+      if (moved) return commitDrag();
+      drag = null;
+      if (!additive(event)) store.set({ colorRanges: [] });
+      else update(lastState, lastDerived);   // shift-click on empty track: no change
+    }));
+
+  // Existing slider: drag the body to move it, an edge handle to resize it.
+  function sliderDrag(part) {
+    let offset = 0;
+    return d3.drag().container(svg.node()).filter(primaryButton)
+      .on("start", (event, d) => {
+        const list = (drag?.list ?? store.get().colorRanges).map((r) => r.slice());
+        drag = { list, idx: d.i };
+        offset = posAt(event) - list[d.i][0];
+      })
+      .on("drag", (event) => {
+        const r = drag.list[drag.idx], p = posAt(event);
+        if (part === "move") {
+          const w = r[1] - r[0];
+          const a = Math.max(0, Math.min(N - w, p - offset));
+          drag.list[drag.idx] = [a, a + w];
+        } else if (part === "w") drag.list[drag.idx] = [Math.min(p, r[1] - MIN_W), r[1]];
+        else drag.list[drag.idx] = [r[0], Math.max(p, r[0] + MIN_W)];
+        pushDrag();
+      })
+      .on("end", commitDrag);
+  }
+  const moveDrag = sliderDrag("move"), wDrag = sliderDrag("w"), eDrag = sliderDrag("e");
+
+  function renderSliders(list) {
+    const data = list.map((r, i) => ({ r, i }));
+    const g = gBrush.selectAll("g.slider").data(data, (d) => d.i)
+      .join((enter) => {
+        const s = enter.append("g").attr("class", "slider");
+        s.append("rect").attr("class", "selection").call(moveDrag)
+          .on("dblclick", (event, d) => {
+            store.set({ colorRanges: normalizeRanges(store.get().colorRanges.filter((_, j) => j !== d.i)) });
+          });
+        s.append("rect").attr("class", "handle handle--w").attr("rx", 2).call(wDrag);
+        s.append("rect").attr("class", "handle handle--e").attr("rx", 2).call(eDrag);
+        return s;
+      });
+    // Child rects need the slider's current datum (d3 copies it only on append).
+    g.each(function (d) { d3.select(this).selectAll("rect").datum(d); });
+    g.select(".selection")
+      .attr("x", (d) => x(d.r[0])).attr("y", trackTop)
+      .attr("width", (d) => Math.max(1, x(d.r[1]) - x(d.r[0]))).attr("height", TRACK_H);
+    g.select(".handle--w")
+      .attr("x", (d) => x(d.r[0]) - HANDLE_W / 2).attr("y", trackTop)
+      .attr("width", HANDLE_W).attr("height", TRACK_H);
+    g.select(".handle--e")
+      .attr("x", (d) => x(d.r[1]) - HANDLE_W / 2).attr("y", trackTop)
+      .attr("width", HANDLE_W).attr("height", TRACK_H);
   }
 
   function sampleAt(event) {
@@ -157,16 +235,15 @@ export function createSpectrum(root, db, store) {
         return inRange(i) ? 1 : 0.3;
       });
 
-    // One outline per selected range. The brush can only show a single range, so it is
-    // hidden when several bands are combined.
-    gOutline.selectAll("rect").data(ranges).join("rect")
+    // One outline and one track slider per selected range. Mid-drag, show the unmerged
+    // list so the dragged slider and its outline follow the pointer.
+    const shown = drag ? drag.list.filter(([a, b]) => b - a > 0) : ranges;
+    gOutline.selectAll("rect").data(shown).join("rect")
       .attr("class", "range-outline").attr("rx", 2)
       .attr("x", (r) => x(r[0])).attr("y", stripTop - 2)
       .attr("width", (r) => Math.max(1, x(r[1]) - x(r[0]))).attr("height", stripH + 4);
-    const cur = d3.brushSelection(gBrush.node());
-    const want = ranges.length === 1 ? ranges[0].map(x) : null;
-    if (!sameRange(cur, want)) gBrush.call(brush.move, want);
-    trackLabel.text(t("spectrum.track")).attr("display", ranges.length ? "none" : null);
+    renderSliders(drag ? drag.list : ranges);
+    trackLabel.text(t("spectrum.track")).attr("display", shown.length ? "none" : null);
 
     highlight(state);
   }
@@ -210,10 +287,4 @@ export function createSpectrum(root, db, store) {
   }).observe(body.node());
 
   return { update, highlight };
-}
-
-function sameRange(a, b) {
-  if (!a && !b) return true;
-  if (!a || !b) return false;
-  return Math.abs(a[0] - b[0]) < 0.5 && Math.abs(a[1] - b[1]) < 0.5;
 }
