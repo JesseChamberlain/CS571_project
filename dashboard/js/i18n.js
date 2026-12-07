@@ -138,12 +138,12 @@ const STRINGS = {
     "sources.note": "Record counts measure recording effort, not abundance. An unshaded province means “not recorded”, not “absent”.",
 
     "spectrum.title": "Colour Spectrum",
-    "spectrum.hint": "Click a hue band or drag the track below the strip to select a colour range. Shift-click bands to combine them.",
+    "spectrum.hint": "Click a hue band or drag the track below the strip to select a colour range. Shift-click bands to add or remove them, even if they aren't next to each other.",
     "spectrum.track": "Drag here to select a colour range · click empty track to clear",
     "spectrum.bandShown": "{shown} of {total} samples shown",
     "spectrum.hueAngle": "hue angle {from}°–{to}°",
     "spectrum.ordered": "Ordered muted → vivid",
-    "spectrum.bandClick": "Click to select · shift-click to extend",
+    "spectrum.bandClick": "Click to select · shift-click to add or remove",
 
     "tip.mordant": "Mordant",
     "tip.merged": "{n} BioColour records merged",
@@ -303,12 +303,12 @@ const STRINGS = {
     "sources.note": "Havaintomäärät kuvaavat havainnointia, eivät runsautta. Varjostamaton maakunta tarkoittaa ”ei havaintoja”, ei ”puuttuu”.",
 
     "spectrum.title": "Värispektri",
-    "spectrum.hint": "Valitse värialue napsauttamalla sävyryhmää tai vetämällä nauhan alla olevaa uraa. Yhdistä ryhmiä Shift-napsautuksella.",
+    "spectrum.hint": "Valitse värialue napsauttamalla sävyryhmää tai vetämällä nauhan alla olevaa uraa. Lisää tai poista ryhmiä Shift-napsautuksella, myös ei-vierekkäisiä.",
     "spectrum.track": "Valitse värialue vetämällä tästä · tyhjennä napsauttamalla tyhjää kohtaa",
     "spectrum.bandShown": "{shown}/{total} näytettä näkyvissä",
     "spectrum.hueAngle": "sävykulma {from}°–{to}°",
     "spectrum.ordered": "Järjestys: hillitystä kirkkaaseen",
-    "spectrum.bandClick": "Valitse napsauttamalla · laajenna Shift-napsautuksella",
+    "spectrum.bandClick": "Valitse napsauttamalla · lisää tai poista Shift-napsautuksella",
 
     "tip.mordant": "Puretusaine",
     "tip.merged": "{n} BioColour-tietuetta yhdistetty",

@@ -2,7 +2,7 @@
 //   sample selected   -> colour, sample, taxon, provinces, similar colours (ΔE)
 //   province(s) chosen -> province facts, palette and top taxa per province
 //   nothing selected  -> summary of the current filtered state
-import { deltaE, recordCount } from "../data.js";
+import { deltaE, recordCount, familiesInRanges } from "../data.js";
 import { esc, orMissing, fmtInt, fmtNum, paletteSvg, textOn } from "../util.js";
 import { t, cat, getLang } from "../i18n.js";
 
@@ -31,7 +31,7 @@ export function createDetails(root, db, store) {
       if (s) store.set({ selectedSample: s.sample_id });
     } else if (el.dataset.action === "clear-sample") store.set({ selectedSample: null });
     else if (el.dataset.action === "clear-regions") store.set({ regions: new Set() });
-    else if (el.dataset.action === "clear-color") store.set({ colorRange: null });
+    else if (el.dataset.action === "clear-color") store.set({ colorRanges: [] });
   });
 
   // Hovering a similar-colour tile hovers that sample everywhere (map colour cards and
@@ -236,9 +236,8 @@ export function createDetails(root, db, store) {
   }
 
   function colorNote(state) {
-    if (!state.colorRange) return "";
-    const [a, b] = state.colorRange;
-    const fams = db.families.filter((f) => f.end > a && f.start < b).map((f) => cat("hue", f.family));
+    if (!state.colorRanges.length) return "";
+    const fams = familiesInRanges(db, state.colorRanges).map((f) => cat("hue", f.family));
     return `<div class="note">${t("details.colourRange", { list: fams.map(esc).join(", ") })}
       <button type="button" class="link" data-action="clear-color">${t("details.clear")}</button></div>`;
   }

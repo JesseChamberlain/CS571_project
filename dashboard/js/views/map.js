@@ -177,7 +177,7 @@ export function createMap(root, db, store) {
     const min = Math.min(d3.min(values) ?? 0, max - 1);
     // Grey by default; tinted with the selected colours when a colour range is active.
     let end = "#2f2f2c";
-    if (state.colorRange && derived.mapSet.length) {
+    if (state.colorRanges.length && derived.mapSet.length) {
       const c = d3.lab(meanColor(derived.mapSet));
       c.l = Math.min(c.l, 48);
       end = c.formatHex();
@@ -187,7 +187,7 @@ export function createMap(root, db, store) {
       const v = value(d.properties.code);
       return v > 0 ? scale(v) : NONE;
     });
-    caption.text(t(state.colorRange ? "map.captionColour" : "map.captionFilters"));
+    caption.text(t(state.colorRanges.length ? "map.captionColour" : "map.captionFilters"));
     legendRamp(t("map.legendRamp"), scale, min, max);
   }
 

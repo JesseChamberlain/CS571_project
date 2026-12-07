@@ -208,6 +208,7 @@ table.samples tbody tr.selected.hovered td { background: #e2dfd5; }
 .spectrum .track-label { fill: var(--ink-3); font-size: 11px; pointer-events: none; }
 .spectrum .brush .selection { fill: var(--ink); fill-opacity: .12; stroke: var(--ink); }
 .spectrum .brush .handle { fill: var(--ink); rx: 2; }
+.spectrum .range-outlines { pointer-events: none; }
 .spectrum .range-outline { fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
 .spectrum .marker { pointer-events: none; }
 

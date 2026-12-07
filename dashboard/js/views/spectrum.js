@@ -1,8 +1,10 @@
 // Colour spectrum: every sample is one stripe, grouped by hue family (each family's width
 // is proportional to its sample count) and ordered muted -> vivid inside it (see data.js). Samples outside the global
 // filters / province selection shrink to a grey (lightness-only) stub. A brush on the
-// track below the strip selects a colour range; clicking a family band selects it.
+// track below the strip selects one colour range; clicking a family band selects it, and
+// shift/cmd/ctrl-click adds or removes bands (they don't need to be adjacent).
 import { showTip, moveTip, hideTip } from "../tooltip.js";
+import { inRanges, addRange, subtractRange, coversRange } from "../data.js";
 import { esc, sampleTip, textOn, fmtInt } from "../util.js";
 import { t, cat } from "../i18n.js";
 
@@ -14,7 +16,7 @@ export function createSpectrum(root, db, store) {
   const gBand = svg.append("g").attr("class", "band");
   const gStrip = svg.append("g").attr("class", "strip");
   const gMarkers = svg.append("g").attr("class", "marker");
-  const outline = svg.append("rect").attr("class", "range-outline").attr("rx", 2);
+  const gOutline = svg.append("g").attr("class", "range-outlines");
   const gTrack = svg.append("g").attr("class", "track");
   const trackBg = gTrack.append("rect").attr("class", "track-bg").attr("rx", 4);
   const trackLabel = gTrack.append("text").attr("class", "track-label");
@@ -54,7 +56,8 @@ export function createSpectrum(root, db, store) {
       if (range[1] - range[0] < 0.5) range = null;
     }
     if (event.type === "end" && range) gBrush.call(brush.move, range.map(x));
-    store.set({ colorRange: range });
+    // Dragging the track always gives a single range (replacing any band combination).
+    store.set({ colorRanges: range ? [range] : [] });
   }
 
   function sampleAt(event) {
@@ -87,8 +90,8 @@ export function createSpectrum(root, db, store) {
     if (!W) layout();
     if (!W) return;              // not laid out yet; the ResizeObserver will re-render
     const active = derived.spectrumActive;
-    const range = state.colorRange;
-    const inRange = (i) => !range || (i + 0.5 >= range[0] && i + 0.5 <= range[1]);
+    const ranges = state.colorRanges;
+    const inRange = (i) => inRanges(ranges, i + 0.5);
     const stubH = Math.max(6, stripH * 0.22);
 
     // Family bands
@@ -107,11 +110,18 @@ export function createSpectrum(root, db, store) {
       .attr("fill", (d) => d.color)
       .attr("opacity", (d) => (activeByFam.get(d.family) ? 1 : 0.35))
       .on("click", (event, d) => {
-        const cur = store.get().colorRange;
-        const next = event.shiftKey && cur
-          ? [Math.min(cur[0], d.start), Math.max(cur[1], d.end)]
-          : [d.start, d.end];
-        store.set({ colorRange: next });
+        const cur = store.get().colorRanges;
+        const band = [d.start, d.end];
+        let next;
+        if (event.shiftKey || event.metaKey || event.ctrlKey) {
+          // Toggle this band in the current selection.
+          next = coversRange(cur, band) ? subtractRange(cur, band) : addRange(cur, band);
+        } else {
+          // Plain click: select only this band, or clear if it's already the whole selection.
+          const only = cur.length === 1 && cur[0][0] === band[0] && cur[0][1] === band[1];
+          next = only ? [] : [band];
+        }
+        store.set({ colorRanges: next });
       })
       .on("pointerenter", (event, d) => showTip(event,
         `<b>${esc(cat("hue", d.family))}</b><br>${t("spectrum.bandShown", { shown: fmtInt(activeByFam.get(d.family) || 0), total: fmtInt(d.n) })}` +
@@ -147,16 +157,16 @@ export function createSpectrum(root, db, store) {
         return inRange(i) ? 1 : 0.3;
       });
 
-    // Range outline + brush position
-    if (range) {
-      outline.attr("display", null)
-        .attr("x", x(range[0])).attr("y", stripTop - 2)
-        .attr("width", Math.max(1, x(range[1]) - x(range[0]))).attr("height", stripH + 4);
-    } else outline.attr("display", "none");
+    // One outline per selected range. The brush can only show a single range, so it is
+    // hidden when several bands are combined.
+    gOutline.selectAll("rect").data(ranges).join("rect")
+      .attr("class", "range-outline").attr("rx", 2)
+      .attr("x", (r) => x(r[0])).attr("y", stripTop - 2)
+      .attr("width", (r) => Math.max(1, x(r[1]) - x(r[0]))).attr("height", stripH + 4);
     const cur = d3.brushSelection(gBrush.node());
-    const want = range ? range.map(x) : null;
+    const want = ranges.length === 1 ? ranges[0].map(x) : null;
     if (!sameRange(cur, want)) gBrush.call(brush.move, want);
-    trackLabel.text(t("spectrum.track")).attr("display", range ? "none" : null);
+    trackLabel.text(t("spectrum.track")).attr("display", ranges.length ? "none" : null);
 
     highlight(state);
   }
