@@ -3,6 +3,8 @@
 An interactive D3 dashboard linking BioColour natural-dye samples to where their source plants and 
 fungi are recorded across Finland's 21 biogeographical provinces (eliömaakunnat).
 
+**Live:** https://jessechamberlain.github.io/CS571_project/
+
 ## Run the dashboard
 
 The dashboard is a static site in `dashboard/` with no build step. 
@@ -11,6 +13,9 @@ The dashboard is a static site in `dashboard/` with no build step.
 .venv/bin/python -m http.server 8000 -d dashboard
 # open http://localhost:8000
 ```
+
+Pushes to `main` that touch `dashboard/` publish it to GitHub Pages via
+`.github/workflows/pages.yml` (Pages source must be set to *GitHub Actions* in the repo settings).
 
 ### Views and interactions
 
