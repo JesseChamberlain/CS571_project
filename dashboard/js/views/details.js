@@ -18,7 +18,9 @@ export function createDetails(root, db, store) {
     const el = event.target.closest("[data-sample],[data-region],[data-taxon],[data-action]");
     if (!el) return;
     const st = store.get();
-    if (el.dataset.sample) store.set({ selectedSample: +el.dataset.sample });
+    // Clicking a similar-colour tile selects it; the panel re-renders under the pointer, so
+    // clear the hover here (no pointerout will fire for the removed tile).
+    if (el.dataset.sample) store.set({ selectedSample: +el.dataset.sample, hoverSample: null });
     else if (el.dataset.region) {
       const next = new Set(st.regions);
       next.has(el.dataset.region) ? next.delete(el.dataset.region) : next.add(el.dataset.region);
@@ -32,7 +34,26 @@ export function createDetails(root, db, store) {
     else if (el.dataset.action === "clear-color") store.set({ colorRange: null });
   });
 
+  // Hovering a similar-colour tile hovers that sample everywhere (map colour cards and
+  // outlines, table row, spectrum marker), the same as hovering it in the table.
+  const TILE = ".similar [data-sample]";
+  body.on("pointerover", (event) => {
+    const el = event.target.closest(TILE);
+    if (el && store.get().hoverSample !== +el.dataset.sample) store.set({ hoverSample: +el.dataset.sample });
+  });
+  body.on("pointerout", (event) => {
+    const el = event.target.closest(TILE);
+    if (el && !el.contains(event.relatedTarget)) store.set({ hoverSample: null });
+  });
+
   let lastDerived = null;
+
+  // Mark the tile of a sample hovered in any view.
+  function highlight(state) {
+    body.selectAll(TILE).each(function () {
+      this.classList.toggle("hovered", +this.dataset.sample === state.hoverSample);
+    });
+  }
 
   function update(state, derived) {
     lastDerived = derived;
@@ -46,6 +67,7 @@ export function createDetails(root, db, store) {
       title.text(t("details.overview"));
       body.html(overviewHtml(state, derived));
     }
+    highlight(state);
   }
 
   // ---------- sample ----------
@@ -221,5 +243,5 @@ export function createDetails(root, db, store) {
       <button type="button" class="link" data-action="clear-color">${t("details.clear")}</button></div>`;
   }
 
-  return { update };
+  return { update, highlight };
 }

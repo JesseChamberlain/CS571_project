@@ -266,7 +266,7 @@ table.samples tbody tr.selected.hovered td { background: #e2dfd5; }
   border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 0; cursor: pointer;
   text-align: left; overflow: hidden;
 }
-.details .similar button:hover { border-color: var(--ink-3); }
+.details .similar button:hover, .details .similar button.hovered { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .details .similar .sw { height: 30px; }
 .details .similar .cap { padding: 3px 5px; font-size: 10.5px; line-height: 1.25; }
 .details .similar .cap i { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
